@@ -89,14 +89,18 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         EnsureTextCaptured();
 
         // Only disable raycastTarget on direct button text children, never override typeWriterEffect!
-        if (transform.parent != null && transform.parent.GetComponent<Button>() != null && !transform.parent.name.ToLower().Contains("person"))
+        if (transform.parent != null && !transform.parent.name.ToLower().Contains("person"))
         {
-            if (_textUI != null)
+            Button parentBtn = transform.parent.GetComponent<Button>();
+            if (parentBtn != null)
             {
-                _textUI.raycastTarget = false;
+                if (_textUI != null && parentBtn.targetGraphic != _textUI)
+                {
+                    _textUI.raycastTarget = false;
+                }
+                centerAlign = true;
+                middleAlign = true;
             }
-            centerAlign = true;
-            middleAlign = true;
         }
 
         if (_textUI != null)
@@ -169,11 +173,23 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         }
     }
 
+    private bool ShouldDisableRaycastForButton()
+    {
+        if (_textUI == null) return false;
+        // Keep raycastTarget intact when this GameObject owns a Button or acts as its targetGraphic.
+        if (GetComponent<Button>() != null) return false;
+
+        Button parentBtn = GetComponentInParent<Button>();
+        if (parentBtn == null) return false;
+
+        return parentBtn.targetGraphic != _textUI;
+    }
+
     private void Start()
     {
         EnsureTextCaptured();
         if (_textUI == null) _textUI = GetComponent<Text>();
-        if (GetComponentInParent<Button>() != null && _textUI != null)
+        if (ShouldDisableRaycastForButton())
         {
             _textUI.raycastTarget = false;
         }
@@ -269,7 +285,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
             {
                 _textUI.lineSpacing = 1.15f;
             }
-            if (GetComponentInParent<Button>() != null)
+            if (ShouldDisableRaycastForButton())
             {
                 _textUI.raycastTarget = false;
             }
@@ -727,7 +743,8 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         Button btn = GetComponentInParent<Button>();
         if (btn != null)
         {
-            if (btn.interactable)
+            // Unity already sends OnPointerClick directly when Button is on this same GameObject.
+            if (btn.gameObject != gameObject && btn.interactable)
             {
                 ExecuteEvents.ExecuteHierarchy(btn.gameObject, eventData, ExecuteEvents.pointerClickHandler);
             }

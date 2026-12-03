@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using ArabicSupport;
+using DG.Tweening;
 
 public class TaskUI : MonoBehaviour
 {
@@ -27,6 +28,7 @@ public class TaskUI : MonoBehaviour
     private Button _currentTaskBtn;
     
     private bool firstTime = true;
+    private bool _isAllTasksOpen = false;
 
     private void Awake()
     {
@@ -50,13 +52,26 @@ public class TaskUI : MonoBehaviour
 
         if (currentTaskPanel != null)
         {
+            KillPanelTweens(currentTaskPanel);
             currentTaskPanel.SetActive(visible);
             UIUtils.SetAlpha(currentTaskPanel, visible ? 1f : 0f);
         }
         if (!visible && allTasksPanel != null)
         {
+            _isAllTasksOpen = false;
+            KillPanelTweens(allTasksPanel);
             allTasksPanel.SetActive(false);
+            UIUtils.SetAlpha(allTasksPanel, 0f);
         }
+    }
+
+    private static void KillPanelTweens(GameObject obj)
+    {
+        if (obj == null) return;
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        if (rt != null) rt.DOKill();
+        CanvasGroup cg = obj.GetComponent<CanvasGroup>();
+        if (cg != null) cg.DOKill();
     }
 
     public static void SetTopUIVisible(bool visible)
@@ -136,6 +151,7 @@ public class TaskUI : MonoBehaviour
         if (firstTime)
         {
             firstTime = false;
+            _isAllTasksOpen = false;
             if (allTasksPanel != null)
             {
                 allTasksPanel.SetActive(false);
@@ -151,7 +167,7 @@ public class TaskUI : MonoBehaviour
             return;
         }
         bool isTaskDisabled = (_currentTaskBtn != null && !_currentTaskBtn.interactable);
-        if (!isTaskDisabled || (allTasksPanel != null && allTasksPanel.activeSelf))
+        if (!isTaskDisabled || _isAllTasksOpen || (allTasksPanel != null && allTasksPanel.activeSelf))
         {
             ToggleAllTasksPanel();
         }
@@ -276,22 +292,68 @@ public class TaskUI : MonoBehaviour
     {
         if (allTasksPanel == null || currentTaskPanel == null) return;
 
-        bool isActive = allTasksPanel.activeSelf;
-        if (isActive)
+        bool shouldClose = _isAllTasksOpen;
+        if (!shouldClose && allTasksPanel.activeSelf)
         {
-            RectTransform allRect = allTasksPanel.GetComponent<RectTransform>();
-            UIAnimationManager.Instance.HideWindow(allRect, 0.5f);
-            RectTransform currRect = currentTaskPanel.GetComponent<RectTransform>();
-            UIAnimationManager.Instance.ShowWindow(currRect, 0.5f);
+            CanvasGroup existingCg = allTasksPanel.GetComponent<CanvasGroup>();
+            if (existingCg == null || existingCg.interactable)
+            {
+                shouldClose = true;
+            }
+        }
+
+        RectTransform allRect = allTasksPanel.GetComponent<RectTransform>();
+        RectTransform currRect = currentTaskPanel.GetComponent<RectTransform>();
+
+        if (shouldClose)
+        {
+            _isAllTasksOpen = false;
+            SetCanvasGroupInteractive(allTasksPanel, false);
+            SetCanvasGroupInteractive(currentTaskPanel, true);
+
+            if (UIAnimationManager.Instance != null)
+            {
+                UIAnimationManager.Instance.HideWindow(allRect, 0.5f);
+                UIAnimationManager.Instance.ShowWindow(currRect, 0.5f);
+            }
+            else
+            {
+                allTasksPanel.SetActive(false);
+                currentTaskPanel.SetActive(true);
+                UIUtils.SetAlpha(currentTaskPanel, 1f);
+            }
             UpdateUI();
         }
         else
         {
+            _isAllTasksOpen = true;
             UpdateUI();
-            RectTransform currRect = currentTaskPanel.GetComponent<RectTransform>();
-            UIAnimationManager.Instance.HideWindow(currRect, 0.5f);
-            RectTransform allRect = allTasksPanel.GetComponent<RectTransform>();
-            UIAnimationManager.Instance.ShowWindow(allRect, 0.5f);
+            SetCanvasGroupInteractive(currentTaskPanel, false);
+            SetCanvasGroupInteractive(allTasksPanel, true);
+
+            if (UIAnimationManager.Instance != null)
+            {
+                UIAnimationManager.Instance.HideWindow(currRect, 0.5f);
+                UIAnimationManager.Instance.ShowWindow(allRect, 0.5f);
+            }
+            else
+            {
+                currentTaskPanel.SetActive(false);
+                allTasksPanel.SetActive(true);
+                UIUtils.SetAlpha(allTasksPanel, 1f);
+            }
         }
+    }
+
+    private static void SetCanvasGroupInteractive(GameObject obj, bool interactive)
+    {
+        if (obj == null) return;
+        CanvasGroup group = obj.GetComponent<CanvasGroup>();
+        if (group == null)
+        {
+            group = obj.AddComponent<CanvasGroup>();
+        }
+        group.interactable = interactive;
+        group.blocksRaycasts = interactive;
     }
 }

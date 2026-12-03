@@ -255,6 +255,7 @@ public class UIAnimationManager : MonoBehaviour
     public void EnsureDialogueSorting(RectTransform window)
     {
         if (window == null) return;
+        if (window.GetComponentInParent<TaskUI>(true) != null) return;
 
         Canvas rootCanvas = window.GetComponentInParent<Canvas>(true);
         if (rootCanvas != null)
