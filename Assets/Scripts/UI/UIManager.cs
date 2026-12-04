@@ -53,6 +53,7 @@ public class UIManager : MonoBehaviour
 
     public void DeactivateAllPanels()
     {
+        SelectionPlayer.instance?.ResetSelection();
         if (panel1 != null && panel1.gameObject.activeSelf)
         {
             UIAnimationManager.Instance.HideWindow(panel1, 0.4f);

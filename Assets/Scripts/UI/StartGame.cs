@@ -9,6 +9,8 @@ public class StartGame : MonoBehaviour
 
     public void StartGameButton()
     {
+        if (SelectionPlayer.instance == null || !SelectionPlayer.instance.ConfirmSelection()) return;
+
         UIAnimationManager.Instance.HideWindow(Main_Panel, 0.5f);
         UIAnimationManager.Instance.HideWindow(Starting_Game_Panel, 0.5f);
         Starting_Game_Audio.volume = 0;

@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 // Add this component to your ScrollView GameObject
 [RequireComponent(typeof(ScrollRect))]
-public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler
+public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler, IScrollHandler
 {
     [Header("Auto Scroll Settings")]
     [Tooltip("The time to wait (in seconds) before starting to scroll.")]
@@ -105,6 +105,14 @@ public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler
         StopScrolling();
     }
 
+    public void OnScroll(PointerEventData eventData)
+    {
+        if (scrollRect.scrollSensitivity > 0f && eventData.scrollDelta.sqrMagnitude > 0f)
+        {
+            StopScrolling();
+        }
+    }
+
     /// <summary>
     /// Stops any active scrolling coroutine.
     /// </summary>
@@ -132,17 +140,13 @@ public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler
     private IEnumerator ResetAndAutoScroll()
     {
         // --- 1. RESET TO TOP ---
-        // Wait for the layout to be calculated, just like before
-        yield return new WaitForEndOfFrame();
-        yield return null; // Wait one more frame for safety
-
-        if (scrollRect != null)
-        {
-            scrollRect.verticalNormalizedPosition = 1f; // 1 = top
-        }
+        yield return null;
+        Canvas.ForceUpdateCanvases();
+        scrollRect.StopMovement();
+        scrollRect.verticalNormalizedPosition = 1f;
 
         // --- 2. INITIAL WAIT ---
-        yield return new WaitForSeconds(initialWaitTime);
+        yield return new WaitForSecondsRealtime(initialWaitTime);
 
         // --- 3. AUTO SCROLL ---
         isAutoScrolling = true;
@@ -152,7 +156,7 @@ public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler
         while (isAutoScrolling && currentPosition > 0f)
         {
             // Move the position down based on speed and time
-            currentPosition -= scrollSpeed * Time.deltaTime;
+            currentPosition -= scrollSpeed * Time.unscaledDeltaTime;
             
             // Apply the new position, clamping it at 0 (bottom)
             scrollRect.verticalNormalizedPosition = Mathf.Max(currentPosition, 0f);
