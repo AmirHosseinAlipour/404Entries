@@ -14,7 +14,7 @@ public class PongManager : MonoBehaviour
 
     public void InitialSettings()
     {
-        cam.Priority = 20;
+        if (cam != null) cam.Priority = 20;
         ScaleSpriteToCamera();
     }
 
@@ -54,16 +54,19 @@ public class PongManager : MonoBehaviour
             if (done)
             {
                 isFadingOut = false;
-                targetObject.SetActive(false);
-                PongGameObject.SetActive(false);
-                UIUtils.SetAlpha(_currentTaskButton.gameObject, 1f);
-                cam.Priority = 0;
-                blackBackground.sortingOrder = -10;
-                TaskManager.Instance.CompleteTask(prof.TaskOrderNumber);
-                UIAnimationManager.Instance.ShowDialogueWindow(prof.firstWinDialogue, 0.5f, prof.firstWinDialogueFtw);
-                musicChange.ToggleMusic();
-                musicChange.PlayMainMusic();
-                
+                if (targetObject != null) targetObject.SetActive(false);
+                if (PongGameObject != null) PongGameObject.SetActive(false);
+                if (cam != null) cam.Priority = 0;
+                if (blackBackground != null) blackBackground.sortingOrder = -10;
+                if (prof != null)
+                {
+                    prof.CompleteMission();
+                }
+                else if (TaskManager.Instance != null)
+                {
+                    TaskManager.Instance.CompleteCurrentTask();
+                    TaskUI.SetTopUIVisible(true);
+                }
             }
         }
     }
@@ -112,11 +115,14 @@ public class PongManager : MonoBehaviour
     }
     private void ScaleSpriteToCamera()
     {
+        if (cam == null || blackBackground == null || blackBackground.sprite == null) return;
         float cameraHeight = cam.Lens.OrthographicSize * 2f;
         float cameraWidth = cameraHeight * cam.Lens.Aspect;
 
         float spriteHeight = blackBackground.sprite.bounds.size.y;
         float spriteWidth = blackBackground.sprite.bounds.size.x;
+
+        if (spriteHeight <= 0.001f || spriteWidth <= 0.001f) return;
 
         float scaleX = cameraWidth / spriteWidth;
         float scaleY = cameraHeight / spriteHeight;

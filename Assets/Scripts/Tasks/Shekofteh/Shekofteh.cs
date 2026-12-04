@@ -7,6 +7,8 @@ using UnityEngine.Video;
 
 public class Shekofteh : BaseProfessors
 {
+    public override ProfessorUIType UIType => ProfessorUIType.ScreenSpaceUI;
+
     [Header("Character")]
     public RectTransform UICharacterRectTransform;
     public float UICharacterMoveSpeed = 800f;
@@ -20,14 +22,13 @@ public class Shekofteh : BaseProfessors
     public SkipButton SkipButton;
     public CircleTimerAnimation buttonBackground;
     public SpeechTypeWriterShekofteh mission;
-    public float nextLevelWaitDuration;
+    public float nextLevelWaitDuration = 1.2f;
     
     private bool _isNextLevelRunning = false;
+    private bool _isMissionCompleted = false;
 
     [Header("Others")]
-    // To make it visible after movement
     public GameObject counter;
-
     public VideoPlayer videoPlayer;
     public GameObject videoRnderer;
     
@@ -36,31 +37,81 @@ public class Shekofteh : BaseProfessors
     
     private SoundPlayer _soundPlayer;
     private MusicChange _musicChange;
+
     protected override void Awake()
     {
         base.Awake();
 
-        _characterStartPosition = UICharacterRectTransform.position;
+        if (UICharacterRectTransform != null)
+            _characterStartPosition = UICharacterRectTransform.position;
         _soundPlayer = GetComponent<SoundPlayer>();
         
-        mission.OnTypingFinished += MissionFailed;
+        if (mission != null)
+            mission.OnTypingFinished += MissionFailed;
         _musicChange = GetComponent<MusicChange>();
+
+        if (videoRnderer != null)
+        {
+            RawImage r = videoRnderer.GetComponent<RawImage>();
+            if (r != null)
+            {
+                r.raycastTarget = false;
+                Color c = r.color;
+                c.a = 0f;
+                r.color = c;
+            }
+        }
     }
     
     protected override void Start()
     {
         base.Start();
         
-        _UIAnimator = UICharacterRectTransform.GetComponent<Animator>();
+        if (UICharacterRectTransform != null)
+            _UIAnimator = UICharacterRectTransform.GetComponent<Animator>();
         
-        SkipButton.OnLevelGoalReached += HandleLevelGoalReached;
-        
-        SkipButton.OnMissionComplete += HandleEnding;
+        if (SkipButton != null)
+        {
+            SkipButton.OnLevelGoalReached += HandleLevelGoalReached;
+            SkipButton.OnMissionComplete += HandleEnding;
+        }
+
+        HideMinigameUI();
+    }
+
+    public override void HideMinigameUI()
+    {
+        base.HideMinigameUI();
+        if (counter != null) counter.SetActive(false);
+        if (textPanel != null)
+        {
+            if (textPanel.transform.parent != null) textPanel.transform.parent.gameObject.SetActive(false);
+            textPanel.SetActive(false);
+        }
+        if (SkipButton != null) SkipButton.gameObject.SetActive(false);
+        if (buttonBackground != null) buttonBackground.gameObject.SetActive(false);
+    }
+
+    public override void AcceptChallenge()
+    {
+        StartMission();
+    }
+
+    private void OnDestroy()
+    {
+        if (mission != null)
+            mission.OnTypingFinished -= MissionFailed;
+
+        if (SkipButton != null)
+        {
+            SkipButton.OnLevelGoalReached -= HandleLevelGoalReached;
+            SkipButton.OnMissionComplete -= HandleEnding;
+        }
     }
 
     private void HandleLevelGoalReached()
     {
-        if (!_isNextLevelRunning)
+        if (!_isNextLevelRunning && !_isMissionCompleted)
         {
             StartCoroutine(NextLevel());
         }
@@ -68,104 +119,283 @@ public class Shekofteh : BaseProfessors
 
     private void HandleEnding()
     {
-        TaskManager.Instance.CompleteTask(TaskOrderNumber);
-        
-        RectTransform parent = StartPanel.transform.parent.GetComponent<RectTransform>();
-        textPanel.GetComponent<SpeechTypeWriterShekofteh>().StopTyping();
-        SkipButton.gameObject.SetActive(false);
-        parent.gameObject.SetActive(false);
-        UIAnimationManager.Instance.HideWindow(parent, 0.5f);
-        UIAnimationManager.Instance.ShowDialogueWindow(firstWinDialogue, 0.5f, firstWinDialogueFtw);
-        _musicChange.ToggleMusic();
-        _musicChange.PlayMainMusic();
+        _isMissionCompleted = true;
+        _isNextLevelRunning = false;
+        StopAllCoroutines();
+
+        if (SkipButton != null)
+        {
+            SkipButton.StopTeleportMovement();
+            SkipButton.gameObject.SetActive(false);
+        }
+
+        if (buttonBackground != null)
+        {
+            buttonBackground.StopCountdown();
+            buttonBackground.gameObject.SetActive(false);
+        }
+
+        if (textPanel != null)
+        {
+            var st = textPanel.GetComponent<SpeechTypeWriterShekofteh>();
+            if (st != null) st.StopTyping();
+            if (textPanel.transform.parent != null) textPanel.transform.parent.gameObject.SetActive(false);
+        }
+
+        if (counter != null) counter.SetActive(false);
+        if (videoPlayer != null) videoPlayer.Stop();
+
+        if (videoRnderer != null)
+        {
+            RawImage r = videoRnderer.GetComponent<RawImage>();
+            if (r != null)
+            {
+                r.raycastTarget = false;
+                Color c = r.color;
+                c.a = 0f;
+                r.color = c;
+            }
+        }
+
+        if (StartPanel != null)
+        {
+            UIAnimationManager.Instance.HideWindow(StartPanel, 0.5f);
+        }
+
+        CompleteMission();
     }
 
     public void StartMission()
     {
+        StartMinigame();
+        _isMissionCompleted = false;
+        _isNextLevelRunning = false;
         StartCoroutine(ExecuteSequence());
     }
     
     private IEnumerator ExecuteSequence()
     {
-        counter.SetActive(true);
+        if (StartPanel != null)
+        {
+            StartPanel.gameObject.SetActive(true);
+            UIUtils.SetAlpha(StartPanel.gameObject, 1f);
+        }
 
-        yield return new WaitForSeconds(1f);
-        _musicChange.ToggleMusic();
-        _musicChange.PlayThemeMusic();
-        textPanel.transform.parent.gameObject.SetActive(true);
-        textPanel.GetComponent<SpeechTypeWriterShekofteh>().StartTyping();
+        if (counter != null)
+        {
+            counter.SetActive(true);
+            UIUtils.SetAlpha(counter, 1f);
+        }
+
+        if (textPanel != null)
+        {
+            if (textPanel.transform.parent != null)
+            {
+                textPanel.transform.parent.gameObject.SetActive(true);
+                UIUtils.SetAlpha(textPanel.transform.parent.gameObject, 1f);
+            }
+            textPanel.SetActive(true);
+            UIUtils.SetAlpha(textPanel, 1f);
+        }
+
+        if (SkipButton != null)
+        {
+            SkipButton.gameObject.SetActive(true);
+            UIUtils.SetAlpha(SkipButton.gameObject, 1f);
+            SkipButton.ResetState();
+        }
+
+        if (buttonBackground != null)
+        {
+            buttonBackground.gameObject.SetActive(true);
+            UIUtils.SetAlpha(buttonBackground.gameObject, 1f);
+        }
+
+        Canvas.ForceUpdateCanvases();
+
+        yield return new WaitForSeconds(0.6f);
+
+        if (_musicChange != null)
+        {
+            _musicChange.ToggleMusic();
+            _musicChange.PlayThemeMusic();
+        }
+
+        if (StartPanel != null)
+        {
+            StartPanel.gameObject.SetActive(true);
+            UIUtils.SetAlpha(StartPanel.gameObject, 1f);
+        }
+
+        if (textPanel != null)
+        {
+            if (textPanel.transform.parent != null)
+            {
+                textPanel.transform.parent.gameObject.SetActive(true);
+                UIUtils.SetAlpha(textPanel.transform.parent.gameObject, 1f);
+            }
+            textPanel.SetActive(true);
+            UIUtils.SetAlpha(textPanel, 1f);
+
+            Canvas.ForceUpdateCanvases();
+
+            var typewriter = textPanel.GetComponent<SpeechTypeWriterShekofteh>();
+            if (typewriter != null)
+            {
+                typewriter.StartTyping();
+            }
+        }
         
-        SkipButton.gameObject.SetActive(true);
-        buttonBackground.gameObject.SetActive(true);
-        
-        UIUtils.SetAlpha(SkipButton.buttonImage.gameObject, 0);
-        UIUtils.SetAlpha(buttonBackground.gameObject, 0);
-        
-        SkipButton.StartTeleportMovement();
+        if (SkipButton != null)
+        {
+            SkipButton.gameObject.SetActive(true);
+            SkipButton.StartTeleportMovement();
+        }
     }
 
     private IEnumerator NextLevel()
     {
         _isNextLevelRunning = true;
 
-        float originalSpeed = mission.typeCharTime;
-        mission.typeCharTime /= 10;
+        if (SkipButton != null)
+        {
+            SkipButton.StopTeleportMovement();
+            UIUtils.SetAlpha(SkipButton.gameObject, 0f);
+        }
+        if (buttonBackground != null)
+        {
+            buttonBackground.StopCountdown();
+            UIUtils.SetAlpha(buttonBackground.gameObject, 0f);
+        }
 
-        UIUtils.SetAlpha(SkipButton.gameObject, 0f);
-        UIUtils.SetAlpha(buttonBackground.gameObject, 0f);
-        
-        _soundPlayer.Play("Skip");
+        float originalSpeed = (mission != null) ? mission.typeCharTime : 0.05f;
+        if (mission != null)
+        {
+            mission.typeCharTime = Mathf.Max(0.015f, originalSpeed / 3f);
+        }
 
-        RawImage r = videoRnderer.GetComponent<RawImage>();
-        Color c = r.color;
-        c.a = 0.5f;
-        r.color = c;
-        videoPlayer.Play();
-        yield return new WaitForSecondsRealtime(nextLevelWaitDuration);
-        c.a = 0;
-        r.color = c;
-        mission.typeCharTime = originalSpeed;
-        UIUtils.SetAlpha(SkipButton.gameObject, 1f);
-        UIUtils.SetAlpha(buttonBackground.gameObject, 1f);
+        if (_soundPlayer != null) _soundPlayer.Play("Skip");
 
-        SkipButton.NextLevel();
+        float waitDuration = (nextLevelWaitDuration > 0.1f) ? Mathf.Min(nextLevelWaitDuration, 1.2f) : 1.2f;
+
+        if (videoRnderer != null && videoPlayer != null)
+        {
+            RawImage r = videoRnderer.GetComponent<RawImage>();
+            if (r != null)
+            {
+                r.raycastTarget = false;
+                Color c = r.color;
+                c.a = 0.5f;
+                r.color = c;
+                videoPlayer.Play();
+                yield return new WaitForSecondsRealtime(waitDuration);
+                c.a = 0f;
+                r.color = c;
+            }
+            else
+            {
+                yield return new WaitForSecondsRealtime(waitDuration);
+            }
+        }
+        else
+        {
+            yield return new WaitForSecondsRealtime(waitDuration);
+        }
+
+        if (mission != null)
+        {
+            mission.typeCharTime = originalSpeed;
+        }
+
+        if (!_isMissionCompleted)
+        {
+            if (SkipButton != null)
+            {
+                SkipButton.NextLevel();
+                if (!SkipButton.isCompleted)
+                {
+                    SkipButton.gameObject.SetActive(true);
+                    UIUtils.SetAlpha(SkipButton.gameObject, 1f);
+                    if (buttonBackground != null)
+                    {
+                        buttonBackground.gameObject.SetActive(true);
+                        UIUtils.SetAlpha(buttonBackground.gameObject, 1f);
+                    }
+                    SkipButton.StartTeleportMovement();
+                }
+            }
+        }
+
         _isNextLevelRunning = false;
     }
 
     private void MissionFailed()
     {
+        if (_isMissionCompleted || _isNextLevelRunning) return;
+
         StopAllCoroutines();
     
-        // Also stop the typewriter, just in case (though it just finished)
-        mission.StopTyping();
+        if (mission != null) mission.StopTyping();
+        if (videoPlayer != null) videoPlayer.Stop();
+        
+        if (textPanel != null && textPanel.transform.parent != null)
+            textPanel.transform.parent.gameObject.SetActive(false);
 
-        // Stop the video player if it's running
-        videoPlayer.Stop();
-        
-        
-        textPanel.transform.parent.gameObject.SetActive(false);
-        SkipButton.gameObject.SetActive(false);
-        buttonBackground.gameObject.SetActive(false);
-        counter.SetActive(false);
+        if (SkipButton != null)
+        {
+            SkipButton.StopTeleportMovement();
+            SkipButton.gameObject.SetActive(false);
+        }
 
-        // Hide the video renderer (e.g., by setting alpha to 0)
-        RawImage r = videoRnderer.GetComponent<RawImage>();
-        Color c = r.color;
-        c.a = 0f;
-        r.color = c;
+        if (buttonBackground != null)
+        {
+            buttonBackground.StopCountdown();
+            buttonBackground.gameObject.SetActive(false);
+        }
+
+        if (counter != null) counter.SetActive(false);
+
+        if (videoRnderer != null)
+        {
+            RawImage r = videoRnderer.GetComponent<RawImage>();
+            if (r != null)
+            {
+                r.raycastTarget = false;
+                Color c = r.color;
+                c.a = 0f;
+                r.color = c;
+            }
+        }
         
-        UICharacterRectTransform.position = _characterStartPosition;
+        if (UICharacterRectTransform != null)
+            UICharacterRectTransform.position = _characterStartPosition;
+
         _isNextLevelRunning = false;
 
         HandleLoose();
     }
     
+    public override void ApplyModernVisualStyles()
+    {
+        base.ApplyModernVisualStyles();
+
+        Sprite cardPanel = Resources.Load<Sprite>("UI/dialogue_card_panel");
+        if (textPanel != null && cardPanel != null)
+        {
+            Image panelImg = textPanel.GetComponent<Image>();
+            if (panelImg != null)
+            {
+                panelImg.sprite = cardPanel;
+                panelImg.type = Image.Type.Sliced;
+                panelImg.color = Color.white;
+            }
+        }
+    }
+
     private void HandleLoose()
     {
-        UIAnimationManager.Instance.HideWindow(StartPanel , 0.5f);
-        UIAnimationManager.Instance.ShowWindow(acceptRect, 0.01f);
-        UIAnimationManager.Instance.ShowDialogueWindow(firstFailDialogue, 0.5f, firstFailDialogueFtw);
-        _musicChange.ToggleMusic();
-        _musicChange.PlayMainMusic();
+        if (StartPanel != null) UIAnimationManager.Instance.HideWindow(StartPanel, 0.5f);
+        if (acceptRect != null) UIAnimationManager.Instance.ShowWindow(acceptRect, 0.01f);
+        FailMission();
     }
 }

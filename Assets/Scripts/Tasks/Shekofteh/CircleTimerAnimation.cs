@@ -5,27 +5,46 @@ using System.Collections;
 
 public class CircleTimerAnimation : MonoBehaviour
 {
-    
     [HideInInspector] public float animationDuration;
     private Image _fillImage;
 
     private void Awake()
     {
-        _fillImage = gameObject.GetComponent<Image>();
+        EnsureFillImage();
+    }
+
+    private void EnsureFillImage()
+    {
+        if (_fillImage == null)
+        {
+            _fillImage = GetComponent<Image>();
+            if (_fillImage == null)
+            {
+                _fillImage = GetComponentInChildren<Image>();
+            }
+        }
+
+        if (_fillImage != null)
+        {
+            _fillImage.type = Image.Type.Filled;
+            _fillImage.fillMethod = Image.FillMethod.Radial360;
+        }
     }
 
     public void StartCountdown()
     {
         StopAllCoroutines();
-        StartCoroutine(AnimateCircleFill());
+        EnsureFillImage();
+        if (gameObject.activeInHierarchy)
+        {
+            StartCoroutine(AnimateCircleFill());
+        }
     }
     
     public void StopCountdown()
     {
-        // Stop any animation coroutine that might be running
         StopAllCoroutines();
-        
-        // Reset the timer's visual to its empty/finished state
+        EnsureFillImage();
         if (_fillImage != null)
         {
             _fillImage.fillAmount = 0f; 
@@ -34,13 +53,17 @@ public class CircleTimerAnimation : MonoBehaviour
 
     private IEnumerator AnimateCircleFill()
     {
+        EnsureFillImage();
+        if (_fillImage == null) yield break;
+
+        float dur = animationDuration > 0.05f ? animationDuration : 1f;
         float elapsedTime = 0f;
         _fillImage.fillAmount = 1f; 
 
-        while (elapsedTime < animationDuration)
+        while (elapsedTime < dur)
         {
-            elapsedTime += Time.deltaTime;
-            _fillImage.fillAmount = 1f - (elapsedTime / animationDuration); 
+            elapsedTime += Time.unscaledDeltaTime;
+            _fillImage.fillAmount = Mathf.Clamp01(1f - (elapsedTime / dur)); 
             yield return null;
         }
 
