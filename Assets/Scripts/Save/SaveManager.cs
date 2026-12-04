@@ -170,7 +170,7 @@ public class SaveManager : MonoBehaviour
     {
         LocalizationManager.SetLanguage((GameLanguage)data.language);
 
-        if (SelectionPlayer.instance != null)
+        if (SelectionPlayer.instance != null && !SelectionPlayer.instance.HasConfirmedSelection)
         {
             SelectionPlayer.instance.PlayerID = data.playerID;
         }
