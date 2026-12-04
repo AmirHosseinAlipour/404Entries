@@ -14,6 +14,7 @@ public class TeacherController : BaseProfessors
 
     private bool _isActive = false; 
     private Coroutine lookRoutine;
+    private Coroutine _delayedSoundCoroutine;
     private SoundPlayer soundPlayer;
     private float _lastGreenSoundTime = -10f;
     private float _lastRedSoundTime = -10f;
@@ -57,11 +58,8 @@ public class TeacherController : BaseProfessors
             StopCoroutine(lookRoutine);
             lookRoutine = null;
         }
-        if (soundPlayer != null)
-        {
-            AudioSource src = soundPlayer.GetComponent<AudioSource>();
-            if (src != null) src.Stop();
-        }
+        StopDelayedSound();
+        StopAllTeacherAudio();
         if (animator != null)
         {
             animator.ResetTrigger("FacingFront");
@@ -103,6 +101,13 @@ public class TeacherController : BaseProfessors
 
         if (_isActive) return;
         _isActive = true;
+
+        if (!MusicChange.IsMinigameOrOverlayMusicActive && transform.root != null)
+        {
+            var entrance = transform.root.GetComponentInChildren<ClassEntrance>(true);
+            var entranceMusic = entrance != null ? entrance.GetComponent<MusicChange>() : null;
+            if (entranceMusic != null) entranceMusic.PlayThemeMusic();
+        }
 
         if (animator == null) animator = GetComponent<Animator>();
         if (soundPlayer == null) soundPlayer = GetComponent<SoundPlayer>();
@@ -149,12 +154,14 @@ public class TeacherController : BaseProfessors
             animator.SetTrigger("FacingFront");
             animator.Play("FacingFront", 0, 0f);
         }
-        StartCoroutine(DelayedFacingPlayer());
+        StopDelayedSound();
+        _delayedSoundCoroutine = StartCoroutine(DelayedFacingPlayer());
     }
 
     private IEnumerator DelayedFacingPlayer()
     {
         yield return new WaitForSeconds(0.085f);
+        _delayedSoundCoroutine = null;
         if (_isActive)
         {
             OnFacingFrontComplete();
@@ -172,12 +179,14 @@ public class TeacherController : BaseProfessors
             animator.SetTrigger("FacingBack");
             animator.Play("FacingBack", 0, 0f);
         }
-        StartCoroutine(DelayedFacingBoard());
+        StopDelayedSound();
+        _delayedSoundCoroutine = StartCoroutine(DelayedFacingBoard());
     }
 
     private IEnumerator DelayedFacingBoard()
     {
         yield return new WaitForSeconds(0.085f);
+        _delayedSoundCoroutine = null;
         if (_isActive)
         {
             PlayGreenLightSound();
@@ -186,7 +195,7 @@ public class TeacherController : BaseProfessors
 
     public void PlayGreenLightSound()
     {
-        if (!_isActive) return;
+        if (!_isActive || !isMinigameActive || !BaseProfessors.IsAnyMinigameActive || Time.timeScale <= 0f) return;
         if (Time.time - _lastGreenSoundTime < 0.4f) return;
         _lastGreenSoundTime = Time.time;
 
@@ -201,6 +210,7 @@ public class TeacherController : BaseProfessors
     {
         if (!_isActive) return;
         isFacingPlayer = true;
+        if (!isMinigameActive || !BaseProfessors.IsAnyMinigameActive || Time.timeScale <= 0f) return;
         if (Time.time - _lastRedSoundTime < 0.4f) return;
         _lastRedSoundTime = Time.time;
 
@@ -208,6 +218,25 @@ public class TeacherController : BaseProfessors
         if (soundPlayer != null)
         {
             soundPlayer.Play("RedLight");
+        }
+    }
+
+    private void StopDelayedSound()
+    {
+        if (_delayedSoundCoroutine != null)
+        {
+            StopCoroutine(_delayedSoundCoroutine);
+            _delayedSoundCoroutine = null;
+        }
+    }
+
+    private void StopAllTeacherAudio()
+    {
+        if (soundPlayer != null) soundPlayer.Stop();
+        AudioSource[] sources = GetComponents<AudioSource>();
+        for (int i = 0; i < sources.Length; i++)
+        {
+            if (sources[i] != null) sources[i].Stop();
         }
     }
 
@@ -221,11 +250,8 @@ public class TeacherController : BaseProfessors
             StopCoroutine(lookRoutine);
             lookRoutine = null;
         }
-        if (soundPlayer != null)
-        {
-            AudioSource src = soundPlayer.GetComponent<AudioSource>();
-            if (src != null) src.Stop();
-        }
+        StopDelayedSound();
+        StopAllTeacherAudio();
         if (animator != null)
         {
             animator.ResetTrigger("FacingFront");

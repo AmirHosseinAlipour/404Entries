@@ -506,13 +506,22 @@ public class PaperManager : MonoBehaviour
 
     private void PlayStampSound()
     {
+        if (!BaseProfessors.IsAnyMinigameActive || Time.timeScale <= 0f) return;
         try
         {
             if (stampAudioClip != null)
             {
+                float sfxScale = (AudioController.Instance != null)
+                    ? AudioController.Instance.GetEffectiveSFXVolume()
+                    : 1f;
+                if (sfxScale <= 0.001f || (AudioController.Instance != null && AudioController.Instance.isSFXMuted))
+                    return;
+
                 AudioSource src = GetComponent<AudioSource>();
                 if (src == null) src = gameObject.AddComponent<AudioSource>();
-                src.PlayOneShot(stampAudioClip);
+                src.mute = false;
+                src.volume = sfxScale;
+                src.PlayOneShot(stampAudioClip, 1f);
                 return;
             }
 
@@ -568,8 +577,11 @@ public class PaperManager : MonoBehaviour
         Transform paperToRotate1 = null;
         Transform paperToRotate2 = null;
         
-        if (_soundPlayer == null) _soundPlayer = GetComponent<SoundPlayer>();
-        if (_soundPlayer != null) _soundPlayer.Play("Paper");
+        if (BaseProfessors.IsAnyMinigameActive && Time.timeScale > 0f)
+        {
+            if (_soundPlayer == null) _soundPlayer = GetComponent<SoundPlayer>();
+            if (_soundPlayer != null) _soundPlayer.Play("Paper");
+        }
 
         if (_currentItemIndex + 1 < listOfPapers.Count && listOfPapers[_currentItemIndex + 1] != null)
         {
@@ -714,6 +726,7 @@ public class PaperManager : MonoBehaviour
 
     public void HandleEnding()
     {
+        if (_soundPlayer != null) _soundPlayer.Stop();
         if (task != null) UIAnimationManager.Instance.HideWindow(task, 0.5f);
         if (prof != null)
         {
@@ -723,7 +736,6 @@ public class PaperManager : MonoBehaviour
         {
             if (_musicChange != null)
             {
-                _musicChange.ToggleMusic();
                 _musicChange.PlayMainMusic();
             }
             if (TaskManager.Instance != null)

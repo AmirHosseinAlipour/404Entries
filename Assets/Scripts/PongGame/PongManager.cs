@@ -90,6 +90,8 @@ public class PongManager : MonoBehaviour
                 }
                 else if (TaskManager.Instance != null)
                 {
+                    if (musicChange != null) musicChange.PlayMainMusic();
+                    else MusicChange.RestoreMainMusicGlobal();
                     TaskManager.Instance.CompleteCurrentTask();
                     TaskUI.SetTopUIVisible(true);
                 }

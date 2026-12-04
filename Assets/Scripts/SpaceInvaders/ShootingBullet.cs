@@ -30,8 +30,17 @@ public class ShootingBullet : MonoBehaviour
             shootButton.onClick.AddListener(() => TryShoot());
     }
 
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        canShoot = true;
+        if (soundPlayer != null) soundPlayer.Stop();
+    }
+
     private void Update()
     {
+        if (!BaseProfessors.IsAnyMinigameActive || Time.timeScale <= 0f) return;
+
         bool shootInput = false;
         if (UnityEngine.InputSystem.Keyboard.current != null)
         {
@@ -55,22 +64,24 @@ public class ShootingBullet : MonoBehaviour
     }
     private void TryShoot()
     {
-        if (canShoot)
+        if (!BaseProfessors.IsAnyMinigameActive || Time.timeScale <= 0f) return;
+        if (canShoot && gameObject.activeInHierarchy)
             StartCoroutine(ShootRandomBullet());
     }
 
     private IEnumerator ShootRandomBullet()
     {
         canShoot = false;
-        if (bulletPrefabs.Length == 0 || shootPoint == null)
+        if (bulletPrefabs == null || bulletPrefabs.Length == 0 || shootPoint == null)
         {
             Debug.LogWarning("Missing bulletPrefabs or shootPoint!");
+            canShoot = true;
             yield break;
         }
         int randomIndex = Random.Range(0, bulletPrefabs.Length);
         GameObject chosenBullet = bulletPrefabs[randomIndex];
         GameObject bulletInstance = Instantiate(chosenBullet, shootPoint.position, chosenBullet.transform.rotation);
-        soundPlayer.Play("Shoot");
+        if (soundPlayer != null) soundPlayer.Play("Shoot");
         Rigidbody2D rb = bulletInstance.GetComponent<Rigidbody2D>();
         if (rb != null)
         {

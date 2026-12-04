@@ -55,6 +55,8 @@ public class MinigameTransitionController : MonoBehaviour
     private IEnumerator LaunchRoutine(BaseMinigame minigame, RectTransform minigamePanel, AudioClip minigameMusic, Action onLaunched)
     {
         FindHUDReferences();
+        BaseProfessors.IsAnyMinigameActive = true;
+        Audio2DFalloff.SetGlobalMuted(true);
         PlayerUIModeHelper.PlayerEnterUIMode();
 
         if (_miniMap != null) _miniMap.SetActive(false);
@@ -111,6 +113,15 @@ public class MinigameTransitionController : MonoBehaviour
             {
                 minigame.FailMinigame();
             }
+        }
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.StopBGM(transitionDuration);
+        }
+        if (!BaseProfessors.IsAnyMinigameActive)
+        {
+            MusicChange.RestoreMainMusicGlobal();
         }
 
         onEnded?.Invoke();

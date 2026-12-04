@@ -21,6 +21,15 @@ public class Mazaheri : BaseProfessors
     {
         base.HideMinigameUI();
         if (bootPanel != null) bootPanel.gameObject.SetActive(false);
+        if (game != null && game.gameObjectsToShow != null)
+        {
+            game.gameObjectsToShow.SetActive(false);
+        }
+        SoundPlayer[] sfx = GetComponentsInChildren<SoundPlayer>(true);
+        for (int i = 0; i < sfx.Length; i++)
+        {
+            if (sfx[i] != null) sfx[i].Stop();
+        }
     }
 
     public override void AcceptChallenge()
@@ -31,6 +40,11 @@ public class Mazaheri : BaseProfessors
     public void StartGame()
     {
         StartMinigame();
+        if (musicChange == null) musicChange = GetComponent<MusicChange>();
+        if (musicChange != null)
+        {
+            musicChange.PlayThemeMusic();
+        }
         if (bootPanel != null) UIAnimationManager.Instance.ShowWindow(bootPanel, 0.5f);
         if (game != null) game.InitialSettings();
     }

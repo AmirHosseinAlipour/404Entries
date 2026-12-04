@@ -71,9 +71,15 @@ public class SaveTrigger : MonoBehaviour
             SaveManager.Instance.SaveGame(targetPosition);
         }
 
-        if (saveSound != null)
+        if (saveSound != null && !BaseProfessors.IsAnyMinigameActive)
         {
-            AudioSource.PlayClipAtPoint(saveSound, transform.position);
+            float sfxScale = (AudioController.Instance != null)
+                ? AudioController.Instance.GetEffectiveSFXVolume()
+                : 1f;
+            if (sfxScale > 0.001f && (AudioController.Instance == null || !AudioController.Instance.isSFXMuted))
+            {
+                AudioSource.PlayClipAtPoint(saveSound, transform.position, sfxScale);
+            }
         }
 
         Debug.Log("[SaveTrigger] Game saved at: " + targetPosition);

@@ -84,7 +84,7 @@ public class SpaceInvadersManager : MonoBehaviour
             SetAlpha(0f);                      
             isFadingIn = true;
             PlayerUIModeHelper.PlayerEnterUIMode();   
-            if (oneShotAudioPrefab != null)
+            if (BaseProfessors.IsAnyMinigameActive && oneShotAudioPrefab != null && WindowsXp != null)
             {
                 GameObject XP = Instantiate(oneShotAudioPrefab, transform.position, Quaternion.identity);
                 var oss = XP.GetComponent<OneShotSound>();

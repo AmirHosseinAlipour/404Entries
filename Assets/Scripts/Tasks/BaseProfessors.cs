@@ -371,6 +371,7 @@ public class BaseProfessors : MonoBehaviour
         isMinigameActive = true;
         IsAnyMinigameActive = true;
         ActiveProfessor = this;
+        Audio2DFalloff.SetGlobalMuted(true);
         FindReferences();
 
         if (_textSequenceCoroutine != null)
@@ -484,16 +485,29 @@ public class BaseProfessors : MonoBehaviour
             GetBackToNormal();
         }
 
-        var music = GetComponent<MusicChange>();
-        if (music != null)
-        {
-            music.ToggleMusic();
-            music.PlayMainMusic();
-        }
+        RestoreMainMusicForProfessor();
 
         if (target != null)
         {
             target.DisableTarget();
+        }
+    }
+
+    protected void RestoreMainMusicForProfessor()
+    {
+        var music = GetComponent<MusicChange>();
+        if (music == null)
+        {
+            music = GetComponentInChildren<MusicChange>(true);
+        }
+
+        if (music != null)
+        {
+            music.PlayMainMusic();
+        }
+        else
+        {
+            MusicChange.RestoreMainMusicGlobal();
         }
     }
 
@@ -531,12 +545,7 @@ public class BaseProfessors : MonoBehaviour
             GetBackToNormal();
         }
 
-        var music = GetComponent<MusicChange>();
-        if (music != null)
-        {
-            music.ToggleMusic();
-            music.PlayMainMusic();
-        }
+        RestoreMainMusicForProfessor();
     }
 
     public void GetBackToNormal()
@@ -544,6 +553,11 @@ public class BaseProfessors : MonoBehaviour
         if (IsAnyMinigameActive || isMinigameActive)
         {
             return;
+        }
+
+        if (MusicChange.IsMinigameOrOverlayMusicActive)
+        {
+            RestoreMainMusicForProfessor();
         }
 
         if (_textSequenceCoroutine != null)
