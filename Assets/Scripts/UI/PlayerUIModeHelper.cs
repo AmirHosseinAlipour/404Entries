@@ -11,7 +11,7 @@ public static class PlayerUIModeHelper
             var pObj = GameObject.FindWithTag("Player");
             if (pObj != null) player = pObj.GetComponent<PlayerController>();
         }
-        if (player != null) player.isUIActive = true;
+        if (player != null) player.SetUIMode(true);
     }
 
     public static void PlayerExitUIMode(PlayerController player = null)
@@ -21,7 +21,7 @@ public static class PlayerUIModeHelper
             var pObj = GameObject.FindWithTag("Player");
             if (pObj != null) player = pObj.GetComponent<PlayerController>();
         }
-        if (player != null) player.isUIActive = false;
+        if (player != null) player.SetUIMode(false);
     }
 
     public static void DisableTasksButton(Button allTasksBackButton, Button currentTaskButton)
@@ -33,7 +33,7 @@ public static class PlayerUIModeHelper
     
     public static void EnableTasksButton(Button allTasksBackButton, Button currentTaskButton)
     {
-        if (BaseProfessors.IsAnyMinigameActive)
+        if (BaseProfessors.IsAnyMinigameActive || Amozesh.IsAnyDialogueActive)
         {
             return;
         }

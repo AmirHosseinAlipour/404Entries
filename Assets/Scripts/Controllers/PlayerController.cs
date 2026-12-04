@@ -123,7 +123,11 @@ public class PlayerController : MonoBehaviour
     public void OnMove(InputAction.CallbackContext context)
     {
         // If player was in UI mini games inputs should be skipped
-        if (isUIActive) return;
+        if (isUIActive)
+        {
+            _movementInput = Vector2.zero;
+            return;
+        }
         
         // Normalize inputs to prevent faster diagonal movement
         _movementInput = context.ReadValue<Vector2>().normalized;
@@ -131,10 +135,25 @@ public class PlayerController : MonoBehaviour
 
     public void OnSprint(InputAction.CallbackContext context)
     {
+        if (isUIActive)
+        {
+            isSprinting = false;
+            return;
+        }
+
         if (context.performed)
             isSprinting = true;
         else if (context.canceled)
             isSprinting = false;
+    }
+
+    public void SetUIMode(bool active)
+    {
+        isUIActive = active;
+        if (active)
+        {
+            UIMode();
+        }
     }
 
     private void ProcessMovement(Vector2 input)
@@ -178,6 +197,7 @@ public class PlayerController : MonoBehaviour
     {
         _movementInput = Vector2.zero;
         _joystickInput = Vector2.zero;
+        isSprinting = false;
         if (_rb != null)
         {
             _rb.linearVelocity = Vector2.zero;

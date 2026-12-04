@@ -9,6 +9,7 @@ public class MusicChange : MonoBehaviour
     public AudioSource ThemeMusic;
     public MainMusicConfig mainMusicConfig;
     public float fadeDuration = 0.3f;
+    private Coroutine _fadeCoroutine;
 
 
     private void Start()
@@ -31,12 +32,21 @@ public class MusicChange : MonoBehaviour
     public void PlayThemeMusic()
     {
         if (ThemeMusic == null || MusicToChange == null) return;
-        StartCoroutine(FadeToNewMusic(MusicToChange));
+        if (_fadeCoroutine != null)
+        {
+            StopCoroutine(_fadeCoroutine);
+        }
+        _fadeCoroutine = StartCoroutine(FadeToNewMusic(MusicToChange));
     }
 
     public void PlayMainMusic()
     {
         if (ThemeMusic == null) return;
+        if (_fadeCoroutine != null)
+        {
+            StopCoroutine(_fadeCoroutine);
+            _fadeCoroutine = null;
+        }
         ThemeMusic.Stop();
         if (mainMusicConfig != null)
         {

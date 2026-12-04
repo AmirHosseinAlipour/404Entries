@@ -5,6 +5,7 @@ public class Pause : MonoBehaviour
 {
     public RectTransform pausePanel;
     private bool isPaused = false;
+    private bool _wasUIActiveBeforePause = false;
 
     private void OnEnable()
     {
@@ -49,8 +50,16 @@ public class Pause : MonoBehaviour
 
     public void OnPause()
     {
+        if (isPaused) return;
         isPaused = true;
-        PlayerUIModeHelper.PlayerEnterUIMode();
+
+        var playerObj = GameObject.FindWithTag("Player");
+        var player = playerObj != null ? playerObj.GetComponent<PlayerController>() : null;
+        _wasUIActiveBeforePause = (player != null && player.isUIActive) ||
+                                  BaseProfessors.IsAnyMinigameActive ||
+                                  Amozesh.IsAnyDialogueActive;
+
+        PlayerUIModeHelper.PlayerEnterUIMode(player);
         if (pausePanel != null)
         {
             UIAnimationManager.Instance.ShowWindow(pausePanel, 0.25f);
@@ -60,12 +69,18 @@ public class Pause : MonoBehaviour
 
     public void OnUnpause()
     {
+        if (!isPaused) return;
         isPaused = false;
         Time.timeScale = 1;
         if (pausePanel != null)
         {
             UIAnimationManager.Instance.HideWindow(pausePanel, 0.2f);
         }
-        PlayerUIModeHelper.PlayerExitUIMode();
+
+        if (!_wasUIActiveBeforePause && !BaseProfessors.IsAnyMinigameActive && !Amozesh.IsAnyDialogueActive)
+        {
+            PlayerUIModeHelper.PlayerExitUIMode();
+        }
+        _wasUIActiveBeforePause = false;
     }
 }

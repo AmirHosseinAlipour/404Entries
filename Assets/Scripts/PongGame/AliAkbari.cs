@@ -26,11 +26,15 @@ public class AliAkbari : BaseProfessors
 
     public override void AcceptChallenge()
     {
+        if (isMinigameActive || IsAnyMinigameActive) return;
         StartGame();
     }
 
     public void StartGame()
     {
+        if (isMinigameActive || IsAnyMinigameActive) return;
+        if (musicChange == null) musicChange = GetComponent<MusicChange>();
+
         StartMinigame();
         if (fadeActivator != null) fadeActivator.InitialSettings();
         if (pongGame != null) pongGame.SetActive(true);

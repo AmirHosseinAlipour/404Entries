@@ -258,7 +258,7 @@ public class DynamicFloatingJoystick : MonoBehaviour
 
         bool isMinigameActive = BaseProfessors.IsAnyMinigameActive ||
                                 (BaseProfessors.ActiveProfessor != null && BaseProfessors.ActiveProfessor.isMinigameActive);
-        bool isUiBlocked = (_player != null && _player.isUIActive) || isMinigameActive;
+        bool isUiBlocked = (_player != null && _player.isUIActive) || isMinigameActive || Amozesh.IsAnyDialogueActive;
         if (isUiBlocked)
         {
             if (_isDragging)
@@ -339,7 +339,7 @@ public class DynamicFloatingJoystick : MonoBehaviour
     public void OnPointerDown(PointerEventData eventData)
     {
         if (_isDragging) return;
-        if (_player != null && _player.isUIActive) return;
+        if ((_player != null && _player.isUIActive) || BaseProfessors.IsAnyMinigameActive || Amozesh.IsAnyDialogueActive) return;
 
         if (eventData.pointerCurrentRaycast.gameObject != null)
         {
@@ -397,6 +397,11 @@ public class DynamicFloatingJoystick : MonoBehaviour
 
     public void OnDrag(PointerEventData eventData)
     {
+        if ((_player != null && _player.isUIActive) || BaseProfessors.IsAnyMinigameActive || Amozesh.IsAnyDialogueActive)
+        {
+            if (_isDragging) ResetJoystick();
+            return;
+        }
         if (!_isDragging || eventData.pointerId != _activePointerId) return;
         ProcessPointerPosition(eventData);
     }

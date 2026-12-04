@@ -93,6 +93,12 @@ public class SwitchWindow : MonoBehaviour
     }
 
     private float _lastSkipTime = -1f;
+    private int _enabledFrame = -1;
+
+    private void OnEnable()
+    {
+        _enabledFrame = Time.frameCount;
+    }
 
     private FarsiTypewriter GetCurrentTypewriter()
     {
@@ -131,7 +137,7 @@ public class SwitchWindow : MonoBehaviour
         }
     }
 
-    private void HideWindow()
+    private void HideWindow(bool? overrideInvoke = null)
     {
         if (windowToHide != null)
         {
@@ -144,7 +150,8 @@ public class SwitchWindow : MonoBehaviour
                 windowToHide.gameObject.SetActive(false);
             }
 
-            if (OnPanelStateChanged != null && shouldInvoke)
+            bool invokeEvent = overrideInvoke ?? shouldInvoke;
+            if (OnPanelStateChanged != null && invokeEvent)
             {
                 OnPanelStateChanged.Invoke(false);
             }
@@ -156,6 +163,7 @@ public class SwitchWindow : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale == 0f || Time.frameCount == _enabledFrame) return;
         if (windowToHide == null || !windowToHide.gameObject.activeInHierarchy) return;
 
         bool advance = false;
@@ -202,7 +210,7 @@ public class SwitchWindow : MonoBehaviour
         
         int pIdx = amozesh.getCrrrentIndex();
         bool isLastInPhase = false;
-        if (amozesh.dialoguePhases != null && pIdx < amozesh.dialoguePhases.Count && amozesh.dialoguePhases[pIdx].dialogues != null)
+        if (amozesh.dialoguePhases != null && pIdx >= 0 && pIdx < amozesh.dialoguePhases.Count && amozesh.dialoguePhases[pIdx].dialogues != null)
         {
             if (amozesh.dialoguePhases[pIdx].dialogues.Count <= currentDialogueIndex)
             {
@@ -212,8 +220,8 @@ public class SwitchWindow : MonoBehaviour
 
         if (isLastInPhase || dialogueWindowToShow == null)
         {
-            shouldInvoke = true;
-            HideWindow();
+            HideWindow(true);
+            if (_taskUI == null) FindReferences();
             if (_taskUI != null) _taskUI.UpdateUI();
             amozesh.OnDialogueFinished(pIdx);
             return;
@@ -224,6 +232,6 @@ public class SwitchWindow : MonoBehaviour
             UIAnimationManager.Instance.ShowDialogueWindow(dialogueWindowToShow, 0.5f, dialogueTypeWriter);
         }
         
-        HideWindow();
+        HideWindow(false);
     }
 }

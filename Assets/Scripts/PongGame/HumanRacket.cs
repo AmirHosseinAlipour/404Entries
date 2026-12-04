@@ -9,9 +9,29 @@ public class HumanRacket : Racket
     public float scaleSpeed = 5f;  
     public float maxScale = 10f;
     private bool isScaling = false;
+    private bool _hasWon = false;
+
+    public override void ResetRacket()
+    {
+        base.ResetRacket();
+        isScaling = false;
+        _hasWon = false;
+        if (popUpObject != null)
+        {
+            popUpObject.transform.localScale = Vector3.zero;
+            popUpObject.SetActive(false);
+        }
+    }
 
     protected override void Movement()
     {
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        if (_hasWon)
+        {
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+            return;
+        }
+
         float moveAxesValue = 0f;
 
         if (Input.GetKey("w") || Input.GetKey(KeyCode.UpArrow))
@@ -33,11 +53,17 @@ public class HumanRacket : Racket
             Touch touch = Input.GetTouch(0);
 
             // نصف بالایی صفحه → بالا
-            if (touch.position.y > Screen.height / 2)
+            if (touch.position.y > Screen.height * 0.5f)
                 moveAxesValue = 1f;
             // نصف پایینی صفحه → پایین
             else
                 moveAxesValue = -1f;
+        }
+        else if (UnityEngine.InputSystem.Touchscreen.current != null &&
+                 UnityEngine.InputSystem.Touchscreen.current.primaryTouch.press.isPressed)
+        {
+            Vector2 touchPos = UnityEngine.InputSystem.Touchscreen.current.primaryTouch.position.ReadValue();
+            moveAxesValue = touchPos.y > Screen.height * 0.5f ? 1f : -1f;
         }
 
         if (rb != null)
@@ -46,13 +72,24 @@ public class HumanRacket : Racket
 
     public override void GetScore()
     {
+        if (_hasWon || (ball != null && ball.IsMatchEnded)) return;
+
         base.GetScore();
         CheckForBallSpriteChange();
-        Debug.Log(Score);
         if (Score >= targetScore)
         {
-            if (popUpObject != null) StartCoroutine(ScalePopUp());    
-            
+            _hasWon = true;
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+            if (ball != null) ball.StopBall();
+
+            if (popUpObject != null)
+            {
+                StartCoroutine(ScalePopUp());
+            }
+            else if (fadeActivator != null)
+            {
+                fadeActivator.FadeOutAndDeactivate();
+            }
         }
     }
     private IEnumerator ScalePopUp()
@@ -60,36 +97,35 @@ public class HumanRacket : Racket
         if (isScaling) yield break; 
         isScaling = true;
 
+        popUpObject.transform.localScale = Vector3.zero;
         popUpObject.SetActive(true);
 
         Vector3 startScale = Vector3.zero;
         Vector3 targetScale = Vector3.one * maxScale;
+        float animSpeed = Mathf.Max(scaleSpeed, 1.35f);
 
         float t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime * scaleSpeed;
+            t += Time.deltaTime * animSpeed;
             popUpObject.transform.localScale = Vector3.Lerp(startScale, targetScale, t);
             yield return null;
         }
 
-        yield return new WaitForSeconds(0.2f);
+        yield return new WaitForSeconds(0.25f);
 
         t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime * scaleSpeed;
+            t += Time.deltaTime * animSpeed;
             popUpObject.transform.localScale = Vector3.Lerp(targetScale, startScale, t);
             yield return null;
         }
 
+        popUpObject.transform.localScale = Vector3.zero;
+        popUpObject.SetActive(false);
+
         if (fadeActivator != null) fadeActivator.FadeOutAndDeactivate();
-        var pObj = GameObject.FindWithTag("Player");
-        if (pObj != null)
-        {
-            var pCtrl = pObj.GetComponent<PlayerController>();
-            if (pCtrl != null) pCtrl.isUIActive = false;
-        }
 
         isScaling = false; 
     }

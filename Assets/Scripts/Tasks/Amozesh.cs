@@ -28,6 +28,15 @@ public class Amozesh : MonoBehaviour
     private int currentIndex;
 
     private PlayerController _player;
+    private bool _isDialogueActive = false;
+
+    public static bool IsAnyDialogueActive { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        IsAnyDialogueActive = false;
+    }
 
     private void Awake()
     {
@@ -39,6 +48,40 @@ public class Amozesh : MonoBehaviour
 
         var currBtnObj = GameObject.FindWithTag("CurrentTaskButton");
         if (currBtnObj != null) _currentTaskButton = currBtnObj.GetComponent<Button>();
+
+        EnsureCompleteDialogueTextSlots();
+    }
+
+    private void EnsureCompleteDialogueTextSlots()
+    {
+        if (firstDialogue == null) return;
+        if (listOfTexts == null) listOfTexts = new List<Text>();
+
+        RectTransform currentWindow = firstDialogue;
+        int safety = 0;
+        var visited = new HashSet<RectTransform>();
+        while (currentWindow != null && visited.Add(currentWindow) && safety++ < 20)
+        {
+            SwitchWindow sw = currentWindow.GetComponent<SwitchWindow>();
+            if (sw == null) break;
+
+            int slotIndex = Mathf.Max(0, sw.currentDialogueIndex - 1);
+            Text slotText = null;
+            var ftw = currentWindow.GetComponentInChildren<FarsiTypewriter>(true);
+            if (ftw != null) slotText = ftw.GetComponent<Text>();
+            if (slotText == null) slotText = currentWindow.GetComponentInChildren<Text>(true);
+
+            while (listOfTexts.Count <= slotIndex)
+            {
+                listOfTexts.Add(null);
+            }
+            if (listOfTexts[slotIndex] == null && slotText != null)
+            {
+                listOfTexts[slotIndex] = slotText;
+            }
+
+            currentWindow = sw.dialogueWindowToShow;
+        }
     }
 
     private void Start()
@@ -61,6 +104,7 @@ public class Amozesh : MonoBehaviour
 
     private void SetDialogues()
     {
+        EnsureCompleteDialogueTextSlots();
         if (dialoguePhases == null || dialoguePhases.Count == 0) return;
         int phaseIdx = getCrrrentIndex();
         var currentPhase = dialoguePhases[phaseIdx];
@@ -104,18 +148,38 @@ public class Amozesh : MonoBehaviour
     {
         if (other.gameObject.CompareTag("Player"))
         {
+            if (_isDialogueActive) return;
             if (_player == null) _player = other.gameObject.GetComponent<PlayerController>();
 
-            // Disable player movement + UI task interactions
-            PlayerUIModeHelper.PlayerEnterUIMode(_player);
-            PlayerUIModeHelper.DisableTasksButton(_allTasksBackButton, _currentTaskButton);
-            
             SetDialogues();
 
-            if (firstDialogue != null && listOfTexts != null && listOfTexts.Count > 0 && listOfTexts[0] != null)
+            if (firstDialogue != null && listOfTexts != null && listOfTexts.Count > 0 && listOfTexts[0] != null && UIAnimationManager.Instance != null)
             {
+                _isDialogueActive = true;
+                IsAnyDialogueActive = true;
+
+                // Disable player movement + UI task interactions immediately
+                PlayerUIModeHelper.PlayerEnterUIMode(_player);
+                PlayerUIModeHelper.DisableTasksButton(_allTasksBackButton, _currentTaskButton);
+
                 var ftw = listOfTexts[0].GetComponent<FarsiTypewriter>();
                 UIAnimationManager.Instance.ShowDialogueWindow(firstDialogue, 0.5f, ftw);
+            }
+        }
+    }
+
+    private void Update()
+    {
+        if (_isDialogueActive)
+        {
+            if (_player == null)
+            {
+                var playerObj = GameObject.FindWithTag("Player");
+                if (playerObj != null) _player = playerObj.GetComponent<PlayerController>();
+            }
+            if (_player != null && !_player.isUIActive)
+            {
+                PlayerUIModeHelper.PlayerEnterUIMode(_player);
             }
         }
     }
@@ -144,12 +208,21 @@ public class Amozesh : MonoBehaviour
     {
         // Unsubscribe when this script is disabled to prevent memory leaks!
         SwitchWindow.OnPanelStateChanged -= HandlePanelStateChange;
+        if (_isDialogueActive)
+        {
+            _isDialogueActive = false;
+            IsAnyDialogueActive = false;
+        }
     }
     
     private void HandlePanelStateChange(bool isActive)
     {
         if (!isActive)
         {
+            if (!_isDialogueActive) return;
+
+            _isDialogueActive = false;
+            IsAnyDialogueActive = false;
             PlayerUIModeHelper.PlayerExitUIMode(_player);
             PlayerUIModeHelper.EnableTasksButton(_allTasksBackButton, _currentTaskButton);
 
@@ -162,6 +235,8 @@ public class Amozesh : MonoBehaviour
 
     public void OnDialogueFinished(int phaseIndex)
     {
+        _isDialogueActive = false;
+        IsAnyDialogueActive = false;
         PlayerUIModeHelper.PlayerExitUIMode(_player);
         PlayerUIModeHelper.EnableTasksButton(_allTasksBackButton, _currentTaskButton);
 
