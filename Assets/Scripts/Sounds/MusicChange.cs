@@ -46,6 +46,28 @@ public class MusicChange : MonoBehaviour
         }
     }
 
+    private static MainMusicConfig FindMainMusicConfig()
+    {
+        MainMusicConfig[] configs = Resources.FindObjectsOfTypeAll<MainMusicConfig>();
+        if (configs == null) return null;
+        for (int i = 0; i < configs.Length; i++)
+        {
+            if (configs[i] != null && configs[i].mainMusic != null)
+            {
+                return configs[i];
+            }
+        }
+        return configs.Length > 0 ? configs[0] : null;
+    }
+
+    public static void SetSharedMainClip(AudioClip clip)
+    {
+        if (clip != null)
+        {
+            s_sharedMainClip = clip;
+        }
+    }
+
     private void ResolveReferences()
     {
         if (ThemeMusic == null)
@@ -67,13 +89,9 @@ public class MusicChange : MonoBehaviour
 
         if (mainMusicConfig == null)
         {
-            MainMusicConfig[] configs = Resources.FindObjectsOfTypeAll<MainMusicConfig>();
-            if (configs != null && configs.Length > 0)
-            {
-                mainMusicConfig = configs[0];
-            }
+            mainMusicConfig = FindMainMusicConfig();
         }
-        if (mainMusicConfig != null && mainMusicConfig.mainMusic != null)
+        if (s_sharedMainClip == null && mainMusicConfig != null && mainMusicConfig.mainMusic != null)
         {
             s_sharedMainClip = mainMusicConfig.mainMusic;
         }
@@ -210,9 +228,9 @@ public class MusicChange : MonoBehaviour
 
         if (ThemeMusic != null)
         {
-            AudioClip targetMain = (mainMusicConfig != null && mainMusicConfig.mainMusic != null)
-                ? mainMusicConfig.mainMusic
-                : s_sharedMainClip;
+            AudioClip targetMain = s_sharedMainClip != null
+                ? s_sharedMainClip
+                : (mainMusicConfig != null ? mainMusicConfig.mainMusic : null);
 
             if (targetMain != null && ThemeMusic.clip != targetMain)
             {
@@ -252,8 +270,8 @@ public class MusicChange : MonoBehaviour
         {
             if (s_sharedMainClip == null)
             {
-                MainMusicConfig[] configs = Resources.FindObjectsOfTypeAll<MainMusicConfig>();
-                if (configs != null && configs.Length > 0) s_sharedMainClip = configs[0].mainMusic;
+                MainMusicConfig cfg = FindMainMusicConfig();
+                if (cfg != null) s_sharedMainClip = cfg.mainMusic;
             }
 
             if (s_sharedMainClip != null && s_sharedThemeMusic.clip != s_sharedMainClip)
