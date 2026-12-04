@@ -4,8 +4,12 @@ using System;
 
 public class VideoController : MonoBehaviour
 {
+    private const float DoubleTapInterval = 0.35f;
+
     private VideoPlayer videoPlayer;
-    private Action onCompleteAction; // برای ذخیره‌ی تابعی که بعد از اتمام ویدیو باید اجرا بشه
+    private Action onCompleteAction;
+    private float lastTapTime = float.NegativeInfinity;
+    private int playbackStartFrame;
 
     void Awake()
     {
@@ -15,13 +19,43 @@ public class VideoController : MonoBehaviour
     public void PlayVideo(Action onComplete = null)
     {
         onCompleteAction = onComplete;
+        lastTapTime = float.NegativeInfinity;
+        playbackStartFrame = Time.frameCount;
+        videoPlayer.loopPointReached -= OnVideoEnd;
         videoPlayer.loopPointReached += OnVideoEnd;
         videoPlayer.Play();
     }
 
+    private void Update()
+    {
+        if (!videoPlayer.isPlaying || Time.frameCount == playbackStartFrame)
+            return;
+
+        bool pressed = Input.touchCount > 0
+            ? Input.touchCount == 1 && Input.GetTouch(0).phase == TouchPhase.Began
+            : Input.GetMouseButtonDown(0);
+        if (!pressed)
+            return;
+
+        float tapTime = Time.unscaledTime;
+        if (tapTime - lastTapTime <= DoubleTapInterval)
+            CompletePlayback(stopVideo: true);
+        else
+            lastTapTime = tapTime;
+    }
+
     private void OnVideoEnd(VideoPlayer vp)
     {
-        videoPlayer.loopPointReached -= OnVideoEnd; // جلوگیری از دوباره صدا خوردن
-        onCompleteAction?.Invoke(); // اجرای تابع نهایی
+        CompletePlayback(stopVideo: false);
     }
-}   
+
+    private void CompletePlayback(bool stopVideo)
+    {
+        videoPlayer.loopPointReached -= OnVideoEnd;
+        var onComplete = onCompleteAction;
+        onCompleteAction = null;
+        if (stopVideo)
+            videoPlayer.Stop();
+        onComplete?.Invoke();
+    }
+}

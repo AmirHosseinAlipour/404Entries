@@ -360,7 +360,7 @@ public class BaseProfessors : MonoBehaviour
         Transform taskCanvas = transform.Find("Task_Canvas");
         if (taskCanvas != null)
         {
-            Transform innerBg = taskCanvas.Find("Background_Panel");
+            Transform innerBg = taskCanvas.Find("Safe Area/Background_Panel") ?? taskCanvas.Find("Background_Panel");
             if (innerBg != null) innerBg.gameObject.SetActive(false);
         }
     }
