@@ -396,7 +396,7 @@ public class Masoumi : BaseProfessors
     {
         base.ApplyModernVisualStyles();
 
-        Sprite cardPanel = Resources.Load<Sprite>("UI/dialogue_card_panel");
+        Sprite cardPanel = DialoguePaper.Background;
         Sprite btnNormal = Resources.Load<Sprite>("UI/dialogue_button_normal");
         Sprite btnHover = Resources.Load<Sprite>("UI/dialogue_button_hover");
         Sprite btnPressed = Resources.Load<Sprite>("UI/dialogue_button_pressed");

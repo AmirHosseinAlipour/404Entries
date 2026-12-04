@@ -32,7 +32,7 @@ public class GameManager : MonoBehaviour
             PlatformHelper.SetForceShowJoystick(true);
         }
 
-        LocalizationManager.SetLanguage(gameLanguage);
+        gameLanguage = LocalizationManager.CurrentLanguage;
 
         DeactiveTriggerTaskTriggers();
         
@@ -65,7 +65,6 @@ public class GameManager : MonoBehaviour
         if (Application.isPlaying)
         {
             PlatformHelper.SetForceShowJoystick(forceShowJoystick);
-            LocalizationManager.SetLanguage(gameLanguage);
         }
     }
 

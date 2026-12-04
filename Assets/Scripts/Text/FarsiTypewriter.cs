@@ -119,6 +119,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
     private void OnEnable()
     {
         EnsureTextCaptured();
+        DialoguePaper.UsePaperInk(_textUI);
         LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         if (!typeWriterEffect)
         {

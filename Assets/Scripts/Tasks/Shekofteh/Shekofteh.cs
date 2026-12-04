@@ -387,7 +387,7 @@ public class Shekofteh : BaseProfessors
     {
         base.ApplyModernVisualStyles();
 
-        Sprite cardPanel = Resources.Load<Sprite>("UI/dialogue_card_panel");
+        Sprite cardPanel = DialoguePaper.Background;
         if (textPanel != null && cardPanel != null)
         {
             Image panelImg = textPanel.GetComponent<Image>();

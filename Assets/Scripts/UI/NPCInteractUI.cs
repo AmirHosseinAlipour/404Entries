@@ -74,16 +74,18 @@ public class NPCInteractUI : MonoBehaviour
         _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         _canvas.sortingOrder = 45; // Below dialogue (sortingOrder 50) and above game
 
-        var scaler = gameObject.AddComponent<CanvasScaler>();
+        var scaler = gameObject.AddComponent<SafeAreaCanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        var safeArea = new GameObject("Safe Area", typeof(RectTransform)).GetComponent<RectTransform>();
+        safeArea.SetParent(transform, false);
+        scaler.SetContent(safeArea);
 
         gameObject.AddComponent<GraphicRaycaster>();
 
         // 2. Create Mobile E Button Container on the BOTTOM-RIGHT side
         GameObject btnObj = new GameObject("Mobile_E_Button");
-        btnObj.transform.SetParent(transform, false);
+        btnObj.transform.SetParent(safeArea, false);
 
         _buttonRect = btnObj.AddComponent<RectTransform>();
         _buttonRect.anchorMin = new Vector2(1f, 0f);
