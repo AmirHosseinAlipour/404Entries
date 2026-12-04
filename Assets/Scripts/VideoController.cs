@@ -4,11 +4,13 @@ using System;
 
 public class VideoController : MonoBehaviour
 {
-    private const float DoubleTapInterval = 0.35f;
+    private const float SkipPromptDuration = 3f;
+
+    [SerializeField] private GameObject skipPrompt;
 
     private VideoPlayer videoPlayer;
     private Action onCompleteAction;
-    private float lastTapTime = float.NegativeInfinity;
+    private float skipPromptUntil;
     private int playbackStartFrame;
 
     void Awake()
@@ -19,7 +21,7 @@ public class VideoController : MonoBehaviour
     public void PlayVideo(Action onComplete = null)
     {
         onCompleteAction = onComplete;
-        lastTapTime = float.NegativeInfinity;
+        HideSkipPrompt();
         playbackStartFrame = Time.frameCount;
         videoPlayer.loopPointReached -= OnVideoEnd;
         videoPlayer.loopPointReached += OnVideoEnd;
@@ -31,17 +33,32 @@ public class VideoController : MonoBehaviour
         if (!videoPlayer.isPlaying || Time.frameCount == playbackStartFrame)
             return;
 
+        float now = Time.unscaledTime;
+        if (skipPromptUntil > 0f && now >= skipPromptUntil)
+            HideSkipPrompt();
+
         bool pressed = Input.touchCount > 0
             ? Input.touchCount == 1 && Input.GetTouch(0).phase == TouchPhase.Began
             : Input.GetMouseButtonDown(0);
         if (!pressed)
             return;
 
-        float tapTime = Time.unscaledTime;
-        if (tapTime - lastTapTime <= DoubleTapInterval)
+        if (skipPromptUntil > 0f)
+        {
             CompletePlayback(stopVideo: true);
-        else
-            lastTapTime = tapTime;
+            return;
+        }
+
+        skipPromptUntil = now + SkipPromptDuration;
+        if (skipPrompt != null)
+            skipPrompt.SetActive(true);
+    }
+
+    private void HideSkipPrompt()
+    {
+        skipPromptUntil = 0f;
+        if (skipPrompt != null)
+            skipPrompt.SetActive(false);
     }
 
     private void OnVideoEnd(VideoPlayer vp)
@@ -52,6 +69,7 @@ public class VideoController : MonoBehaviour
     private void CompletePlayback(bool stopVideo)
     {
         videoPlayer.loopPointReached -= OnVideoEnd;
+        HideSkipPrompt();
         var onComplete = onCompleteAction;
         onCompleteAction = null;
         if (stopVideo)

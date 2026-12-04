@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -19,7 +20,14 @@ public class LocalizationManager : MonoBehaviour
 
     public static event Action<GameLanguage> OnLanguageChanged;
 
-    private static GameLanguage _currentLanguage = GameLanguage.Persian;
+    // Older builds also wrote GameLanguage during scene startup, so it cannot identify an override.
+    private const string LanguageOverrideKey = "LanguageOverride";
+    private static GameLanguage _currentLanguage = GameLanguage.English;
+
+#if UNITY_IOS && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    private static extern int IsPreferredDeviceLanguagePersian();
+#endif
 
     public static GameLanguage CurrentLanguage
     {
@@ -36,14 +44,7 @@ public class LocalizationManager : MonoBehaviour
     {
         if (Instance == null)
         {
-            GameObject go = new GameObject("LocalizationManager");
-            Instance = go.AddComponent<LocalizationManager>();
-            DontDestroyOnLoad(go);
-            
-            int savedLang = PlayerPrefs.GetInt("GameLanguage", (int)GameLanguage.Persian);
-            _currentLanguage = (GameLanguage)savedLang;
-            
-            InitializeDictionary();
+            new GameObject("LocalizationManager").AddComponent<LocalizationManager>();
         }
     }
 
@@ -56,7 +57,26 @@ public class LocalizationManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+        _currentLanguage = GetInitialLanguage();
         InitializeDictionary();
+    }
+
+    private static GameLanguage GetInitialLanguage()
+    {
+        int saved = PlayerPrefs.GetInt(LanguageOverrideKey, -1);
+        if (saved == (int)GameLanguage.Persian || saved == (int)GameLanguage.English)
+            return (GameLanguage)saved;
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        using var localeClass = new AndroidJavaClass("java.util.Locale");
+        using var locale = localeClass.CallStatic<AndroidJavaObject>("getDefault");
+        bool isPersian = locale.Call<string>("getLanguage") == "fa";
+#elif UNITY_IOS && !UNITY_EDITOR
+        bool isPersian = IsPreferredDeviceLanguagePersian() != 0;
+#else
+        bool isPersian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fa";
+#endif
+        return isPersian ? GameLanguage.Persian : GameLanguage.English;
     }
 
     private void Update()
@@ -71,10 +91,10 @@ public class LocalizationManager : MonoBehaviour
 
     public static void SetLanguage(GameLanguage lang)
     {
-        if (_currentLanguage == lang && PlayerPrefs.HasKey("GameLanguage")) return;
+        if (_currentLanguage == lang) return;
 
         _currentLanguage = lang;
-        PlayerPrefs.SetInt("GameLanguage", (int)lang);
+        PlayerPrefs.SetInt(LanguageOverrideKey, (int)lang);
         PlayerPrefs.Save();
 
         OnLanguageChanged?.Invoke(_currentLanguage);

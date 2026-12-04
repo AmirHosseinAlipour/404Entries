@@ -611,7 +611,7 @@ public class BaseProfessors : MonoBehaviour
 
     public virtual void ApplyModernVisualStyles()
     {
-        Sprite cardPanel = Resources.Load<Sprite>("UI/dialogue_card_panel");
+        Sprite cardPanel = DialoguePaper.Background;
         Sprite btnNormal = Resources.Load<Sprite>("UI/dialogue_button_normal");
         Sprite btnHover = Resources.Load<Sprite>("UI/dialogue_button_hover");
         Sprite btnPressed = Resources.Load<Sprite>("UI/dialogue_button_pressed");
@@ -822,7 +822,7 @@ public class BaseProfessors : MonoBehaviour
 
     public static void StyleText(Text txt)
     {
-        if (txt == null) return;
+        if (txt == null || DialoguePaper.UsePaperInk(txt)) return;
         txt.color = Color.white;
         Shadow shadow = txt.GetComponent<Shadow>();
         if (shadow == null)

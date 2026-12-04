@@ -1,4 +1,5 @@
 using System;
+using ArabicSupport;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,12 +8,35 @@ public class UIManager : MonoBehaviour
     [Header("Buttons")]
     public Button button1;
     public Button button2;
+    [SerializeField] private Text languageLabel;
     [Header("Panels")]
     public RectTransform panel1;
     public RectTransform panel2;
     
     private bool panel1Active = false;
     private bool panel2Active = false;
+
+    private void OnEnable()
+    {
+        LocalizationManager.OnLanguageChanged += RefreshLanguageLabel;
+        RefreshLanguageLabel(LocalizationManager.CurrentLanguage);
+    }
+
+    private void OnDisable()
+    {
+        LocalizationManager.OnLanguageChanged -= RefreshLanguageLabel;
+    }
+
+    public void ToggleLanguage()
+    {
+        LocalizationManager.ToggleLanguage();
+    }
+
+    private void RefreshLanguageLabel(GameLanguage language)
+    {
+        if (languageLabel != null)
+            languageLabel.text = language == GameLanguage.Persian ? "EN" : ArabicFixer.Fix("فارسی", true, true);
+    }
 
     private void Awake()
     {

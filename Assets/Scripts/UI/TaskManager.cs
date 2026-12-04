@@ -77,7 +77,7 @@ public class TaskManager : MonoBehaviour
         {
             PlatformHelper.SetForceShowJoystick(true);
         }
-        LocalizationManager.SetLanguage(gameLanguage);
+        gameLanguage = LocalizationManager.CurrentLanguage;
         SetImage();
         OnTasksUpdated?.Invoke();
     }
@@ -95,7 +95,6 @@ public class TaskManager : MonoBehaviour
         if (Application.isPlaying)
         {
             PlatformHelper.SetForceShowJoystick(forceShowJoystick);
-            LocalizationManager.SetLanguage(gameLanguage);
             OnCurrentIndexChange?.Invoke();
             OnTasksUpdated?.Invoke();
         }

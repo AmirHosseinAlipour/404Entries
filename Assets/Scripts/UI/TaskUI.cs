@@ -313,7 +313,7 @@ public class TaskUI : MonoBehaviour
 
             if (UIAnimationManager.Instance != null)
             {
-                UIAnimationManager.Instance.HideWindow(allRect, 0.5f);
+                UIAnimationManager.Instance.HideWindow(allRect, 0.4f);
                 UIAnimationManager.Instance.ShowWindow(currRect, 0.5f);
             }
             else

@@ -197,7 +197,7 @@ public class PaperManager : MonoBehaviour
             c.sortingOrder = 100;
         }
 
-        Sprite cardPanel = Resources.Load<Sprite>("UI/dialogue_card_panel");
+        Sprite cardPanel = DialoguePaper.Background;
         Sprite btnNormal = Resources.Load<Sprite>("UI/dialogue_button_normal");
         Sprite btnHover = Resources.Load<Sprite>("UI/dialogue_button_hover");
         Sprite btnPressed = Resources.Load<Sprite>("UI/dialogue_button_pressed");
@@ -222,22 +222,7 @@ public class PaperManager : MonoBehaviour
         if (textPanelTrans != null)
         {
             Image textPanelImg = textPanelTrans.GetComponent<Image>();
-            if (textPanelImg != null && btnNormal != null)
-            {
-                textPanelImg.material = null;
-                textPanelImg.sprite = btnNormal;
-                textPanelImg.type = Image.Type.Sliced;
-                textPanelImg.color = Color.white;
-            }
-
-            MonoBehaviour[] monos = textPanelTrans.GetComponents<MonoBehaviour>();
-            for (int m = 0; m < monos.Length; m++)
-            {
-                if (monos[m] != null && monos[m].GetType().Name.Contains("RoundedCorners"))
-                {
-                    monos[m].enabled = false;
-                }
-            }
+            BaseProfessors.StyleCardPanel(textPanelImg, cardPanel);
         }
 
         Button[] btns = dialogueBox.GetComponentsInChildren<Button>(true);
