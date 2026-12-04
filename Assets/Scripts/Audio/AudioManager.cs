@@ -143,15 +143,19 @@ public class AudioManager : MonoBehaviour
 
     private float GetEffectiveMusicVolume()
     {
-        if (AudioController.Instance != null && AudioController.Instance.isMusicMuted)
-            return 0f;
+        if (AudioController.Instance != null)
+        {
+            return AudioController.Instance.GetEffectiveMusicVolume();
+        }
         return musicVolume;
     }
 
     private float GetEffectiveSFXVolume()
     {
-        if (AudioController.Instance != null && AudioController.Instance.isSFXMuted)
-            return 0f;
+        if (AudioController.Instance != null)
+        {
+            return AudioController.Instance.GetEffectiveSFXVolume();
+        }
         return sfxVolume;
     }
 }

@@ -212,9 +212,9 @@ public class Masoumi : BaseProfessors
             UIAnimationManager.Instance.ShowWindow(speechPanel, 0.4f);
         }
 
+        if (_musicChange == null) _musicChange = GetComponent<MusicChange>();
         if (_musicChange != null)
         {
-            _musicChange.ToggleMusic();
             _musicChange.PlayThemeMusic();
         }
 

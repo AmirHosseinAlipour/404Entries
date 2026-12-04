@@ -41,7 +41,6 @@ public class AliAkbari : BaseProfessors
         if (fadeActivator != null) fadeActivator.FadeInAndActivate();
         if (musicChange != null)
         {
-            musicChange.ToggleMusic();
             musicChange.PlayThemeMusic();
         }
         ApplyModernVisualStyles();

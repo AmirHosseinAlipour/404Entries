@@ -212,6 +212,7 @@ public class SaveManager : MonoBehaviour
 
         BaseProfessors.IsAnyMinigameActive = false;
         BaseProfessors.ActiveProfessor = null;
+        MusicChange.RestoreMainMusicGlobal();
         TaskUI.SetTopUIVisible(true);
 
         TaskUI taskUI = FindAnyObjectByType<TaskUI>();

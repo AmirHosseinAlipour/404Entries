@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -47,6 +47,10 @@ public class Ball : MonoBehaviour
             StopCoroutine(_serveCoroutine);
             _serveCoroutine = null;
         }
+        if (_audioSource != null)
+        {
+            _audioSource.Stop();
+        }
         IsWaitingToServe = false;
     }
 
@@ -88,6 +92,10 @@ public class Ball : MonoBehaviour
         {
             ballRb.linearVelocity = Vector2.zero;
             ballRb.angularVelocity = 0f;
+        }
+        if (_audioSource != null)
+        {
+            _audioSource.Stop();
         }
     }
 
@@ -131,9 +139,18 @@ public class Ball : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (_audioSource != null && _audioSource.clip != null && Time.timeScale > 0f && !IsMatchEnded)
+        if (_audioSource != null && _audioSource.clip != null && BaseProfessors.IsAnyMinigameActive &&
+            Time.timeScale > 0f && !IsMatchEnded && !IsWaitingToServe)
         {
-            _audioSource.Play();
+            float sfxScale = (AudioController.Instance != null)
+                ? AudioController.Instance.GetEffectiveSFXVolume()
+                : 1f;
+            if (sfxScale > 0.001f && (AudioController.Instance == null || !AudioController.Instance.isSFXMuted))
+            {
+                _audioSource.mute = false;
+                _audioSource.volume = sfxScale;
+                _audioSource.Play();
+            }
         }
 
         if (IsMatchEnded || IsWaitingToServe)

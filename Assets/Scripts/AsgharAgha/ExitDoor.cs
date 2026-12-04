@@ -45,9 +45,9 @@ public class ExitDoor : MonoBehaviour
             {
                 AsgharRoomCamera.Instance.ExitRoom();
             }
+            if (musicChange == null) musicChange = GetComponent<MusicChange>();
             if (musicChange != null)
             {
-                musicChange.ToggleMusic();
                 musicChange.PlayMainMusic();
             }
         }

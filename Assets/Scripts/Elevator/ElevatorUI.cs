@@ -141,8 +141,9 @@ public class ElevatorUI : MonoBehaviour
             if (myRect != null)
                 myRect.gameObject.SetActive(false);
 
+            if (musicChange == null) musicChange = GetComponent<MusicChange>();
             if (musicChange != null)
-                musicChange.ToggleMusic();
+                musicChange.Set3DMusicActive(true);
 
             if (player != null && floorPositions[floorIndex] != null)
             {
@@ -173,8 +174,9 @@ public class ElevatorUI : MonoBehaviour
         if (myRectTransit != null)
             myRectTransit.gameObject.SetActive(false);
 
+        if (musicChange == null) musicChange = GetComponent<MusicChange>();
         if (musicChange != null)
-            musicChange.ToggleMusic();
+            musicChange.Set3DMusicActive(true);
 
         if (player != null && floorPositions[floorIndex] != null)
         {

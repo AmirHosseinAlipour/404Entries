@@ -29,22 +29,35 @@ public class AudioController : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
+    public float GetEffectiveSFXVolume()
+    {
+        return isSFXMuted ? 0f : sfxVolume;
+    }
+
+    public float GetEffectiveMusicVolume()
+    {
+        return isMusicMuted ? 0f : musicVolume;
+    }
+
     public void RegisterSFXPlayer(SoundPlayer player)
     {
+        if (player == null) return;
         if (!allSFXPlayers.Contains(player))
         {
             allSFXPlayers.Add(player);
         }
-        player.SetVolume(sfxVolume);
+        player.SetVolume(GetEffectiveSFXVolume());
     }
 
     public void RegisterMusic(AudioSource musicSource)
     {
+        if (musicSource == null) return;
         if (!musicSources.Contains(musicSource))
         {
             musicSources.Add(musicSource);
         }
-        musicSource.volume = musicVolume;
+        musicSource.mute = isMusicMuted;
+        musicSource.volume = GetEffectiveMusicVolume();
     }
 
     public void SetSFXVolume(float volume)
@@ -74,19 +87,40 @@ public class AudioController : MonoBehaviour
     
     private void UpdateMusicVolume()
     {
-        float volume = isMusicMuted ? 0f : musicVolume;
-        foreach (var music in musicSources)
+        float volume = GetEffectiveMusicVolume();
+        for (int i = musicSources.Count - 1; i >= 0; i--)
         {
+            var music = musicSources[i];
+            if (music == null)
+            {
+                musicSources.RemoveAt(i);
+                continue;
+            }
+            music.mute = isMusicMuted;
             music.volume = volume;
+        }
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.SetMusicVolume(musicVolume);
         }
     }
 
     private void UpdateSFXVolume()
     {
-        float volume = isSFXMuted ? 0f : sfxVolume;
-        foreach (var player in allSFXPlayers)
+        float volume = GetEffectiveSFXVolume();
+        for (int i = allSFXPlayers.Count - 1; i >= 0; i--)
         {
+            var player = allSFXPlayers[i];
+            if (player == null)
+            {
+                allSFXPlayers.RemoveAt(i);
+                continue;
+            }
             player.SetVolume(volume);
+        }
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.SetSFXVolume(sfxVolume);
         }
     }
 }

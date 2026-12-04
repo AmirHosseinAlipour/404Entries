@@ -26,9 +26,12 @@ public class ClassEntrance : MonoBehaviour
             {
                 AsgharRoomCamera.Instance.EnterRoom();
             }
-            musicChange.ToggleMusic();
-            musicChange.PlayThemeMusic();   
-            teacher.StartLooking();
+            if (musicChange == null) musicChange = GetComponent<MusicChange>();
+            if (teacher != null) teacher.StartLooking();
+            if (musicChange != null)
+            {
+                musicChange.PlayThemeMusic();
+            }
         }
     }
 

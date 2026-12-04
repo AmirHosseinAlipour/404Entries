@@ -82,6 +82,8 @@ public class Shekofteh : BaseProfessors
     public override void HideMinigameUI()
     {
         base.HideMinigameUI();
+        if (videoPlayer != null) videoPlayer.Stop();
+        if (_soundPlayer != null) _soundPlayer.Stop();
         if (counter != null) counter.SetActive(false);
         if (textPanel != null)
         {
@@ -144,6 +146,7 @@ public class Shekofteh : BaseProfessors
 
         if (counter != null) counter.SetActive(false);
         if (videoPlayer != null) videoPlayer.Stop();
+        if (_soundPlayer != null) _soundPlayer.Stop();
 
         if (videoRnderer != null)
         {
@@ -170,6 +173,11 @@ public class Shekofteh : BaseProfessors
         StartMinigame();
         _isMissionCompleted = false;
         _isNextLevelRunning = false;
+        if (_musicChange == null) _musicChange = GetComponent<MusicChange>();
+        if (_musicChange != null)
+        {
+            _musicChange.PlayThemeMusic();
+        }
         StartCoroutine(ExecuteSequence());
     }
     
@@ -217,7 +225,6 @@ public class Shekofteh : BaseProfessors
 
         if (_musicChange != null)
         {
-            _musicChange.ToggleMusic();
             _musicChange.PlayThemeMusic();
         }
 
@@ -337,6 +344,7 @@ public class Shekofteh : BaseProfessors
     
         if (mission != null) mission.StopTyping();
         if (videoPlayer != null) videoPlayer.Stop();
+        if (_soundPlayer != null) _soundPlayer.Stop();
         
         if (textPanel != null && textPanel.transform.parent != null)
             textPanel.transform.parent.gameObject.SetActive(false);

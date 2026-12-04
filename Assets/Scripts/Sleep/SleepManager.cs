@@ -216,9 +216,9 @@ public class SleepManager : MonoBehaviour
             // Avoid division by zero; just set a huge time so it never triggers
             timePerSpeedIncrease = float.MaxValue;
         }
+        if (_musicChange == null) _musicChange = GetComponent<MusicChange>();
         if (_musicChange != null)
         {
-            _musicChange.ToggleMusic();
             _musicChange.PlayThemeMusic();
         }
     }

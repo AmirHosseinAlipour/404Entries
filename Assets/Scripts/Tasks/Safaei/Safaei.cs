@@ -135,9 +135,9 @@ public class Safaei : BaseProfessors
 
         SetOptionButtonsInteractable(false);
 
+        if (musicChange == null) musicChange = GetComponent<MusicChange>();
         if (musicChange != null)
         {
-            musicChange.ToggleMusic();
             musicChange.PlayThemeMusic();
         }
 

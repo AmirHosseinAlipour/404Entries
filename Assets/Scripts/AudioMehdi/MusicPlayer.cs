@@ -6,14 +6,14 @@ public class MusicPlayer : MonoBehaviour
 {
     public AudioSource musicSource;
 
-    void  Start()
+    void Start()
     {
-        DontDestroyOnLoad(gameObject);
-        AudioController.Instance?.RegisterMusic(musicSource);
-        
+        if (musicSource == null) musicSource = GetComponent<AudioSource>();
         if (AudioController.Instance == null)
+        {
             Debug.LogError("AudioController.Instance is null in MusicPlayer");
-        else
-            AudioController.Instance.RegisterMusic(musicSource);
+            return;
+        }
+        AudioController.Instance.RegisterMusic(musicSource);
     }
 }

@@ -20,16 +20,39 @@ public class SoundPlayer : MonoBehaviour
     {
         audioSource = GetComponent<AudioSource>();
         clipMap = new Dictionary<string, AudioClip>();
-        foreach (var c in clips)
-            clipMap[c.name] = c.clip;
+        if (clips != null)
+        {
+            foreach (var c in clips)
+            {
+                if (c != null && !string.IsNullOrEmpty(c.name))
+                    clipMap[c.name] = c.clip;
+            }
+        }
 
+        AudioController.Instance?.RegisterSFXPlayer(this);
+    }
+
+    void Start()
+    {
+        // Ensure registration even if AudioController initialized after this Awake()
         AudioController.Instance?.RegisterSFXPlayer(this);
     }
 
     public void SetVolume(float volume)
     {
         if (audioSource != null)
-            audioSource.volume = volume;
+        {
+            audioSource.volume = Mathf.Clamp01(volume);
+            audioSource.mute = AudioController.Instance != null && AudioController.Instance.isSFXMuted;
+        }
+    }
+
+    public void Stop()
+    {
+        if (audioSource != null)
+        {
+            audioSource.Stop();
+        }
     }
 
     public void Play(string clipName)
@@ -58,8 +81,19 @@ public class SoundPlayer : MonoBehaviour
 
         if (clipMap.TryGetValue(clipName, out var clip) && clip != null)
         {
-            float vol = (audioSource.volume > 0.01f) ? audioSource.volume : 1f;
-            audioSource.PlayOneShot(clip, vol);
+            float effectiveVol = (AudioController.Instance != null)
+                ? AudioController.Instance.GetEffectiveSFXVolume()
+                : audioSource.volume;
+
+            if (effectiveVol <= 0.001f || (AudioController.Instance != null && AudioController.Instance.isSFXMuted))
+            {
+                return;
+            }
+
+            // PlayOneShot multiplies audioSource.volume by volumeScale, so pass 1f when syncing audioSource.volume
+            audioSource.mute = false;
+            audioSource.volume = effectiveVol;
+            audioSource.PlayOneShot(clip, 1f);
         }
     }
     

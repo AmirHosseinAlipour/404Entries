@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 
 public class HumanRacket : Racket
@@ -8,13 +7,11 @@ public class HumanRacket : Racket
     public GameObject popUpObject; 
     public float scaleSpeed = 5f;  
     public float maxScale = 10f;
-    private bool isScaling = false;
     private bool _hasWon = false;
 
     public override void ResetRacket()
     {
         base.ResetRacket();
-        isScaling = false;
         _hasWon = false;
         if (popUpObject != null)
         {
@@ -84,49 +81,19 @@ public class HumanRacket : Racket
 
             if (popUpObject != null)
             {
-                StartCoroutine(ScalePopUp());
+                popUpObject.transform.localScale = Vector3.zero;
+                popUpObject.SetActive(false);
             }
-            else if (fadeActivator != null)
+
+            if (fadeActivator != null)
             {
                 fadeActivator.FadeOutAndDeactivate();
             }
+            else
+            {
+                var prof = GetComponentInParent<AliAkbari>();
+                if (prof != null) prof.CompleteMission();
+            }
         }
-    }
-    private IEnumerator ScalePopUp()
-    {
-        if (isScaling) yield break; 
-        isScaling = true;
-
-        popUpObject.transform.localScale = Vector3.zero;
-        popUpObject.SetActive(true);
-
-        Vector3 startScale = Vector3.zero;
-        Vector3 targetScale = Vector3.one * maxScale;
-        float animSpeed = Mathf.Max(scaleSpeed, 1.35f);
-
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime * animSpeed;
-            popUpObject.transform.localScale = Vector3.Lerp(startScale, targetScale, t);
-            yield return null;
-        }
-
-        yield return new WaitForSeconds(0.25f);
-
-        t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime * animSpeed;
-            popUpObject.transform.localScale = Vector3.Lerp(targetScale, startScale, t);
-            yield return null;
-        }
-
-        popUpObject.transform.localScale = Vector3.zero;
-        popUpObject.SetActive(false);
-
-        if (fadeActivator != null) fadeActivator.FadeOutAndDeactivate();
-
-        isScaling = false; 
     }
 }

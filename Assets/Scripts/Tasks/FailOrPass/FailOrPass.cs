@@ -325,9 +325,9 @@ public class FailOrPass : BaseProfessors
             firstLetter.gameObject.SetActive(true);
         }
 
+        if (musicChange == null) musicChange = GetComponent<MusicChange>();
         if (musicChange != null)
         {
-            musicChange.ToggleMusic();
             musicChange.PlayThemeMusic();
         }
 

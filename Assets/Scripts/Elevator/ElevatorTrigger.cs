@@ -31,9 +31,9 @@ public class ElevatorTrigger : MonoBehaviour
         PlayerUIModeHelper.PlayerEnterUIMode();
         if (elevatorUI != null)
         {
+            if (musicChange == null) musicChange = GetComponent<MusicChange>();
             if (musicChange != null)
             {
-                musicChange.ToggleMusic();
                 musicChange.PlayThemeMusic();
             }
             
