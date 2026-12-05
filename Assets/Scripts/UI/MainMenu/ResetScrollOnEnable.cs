@@ -180,35 +180,17 @@ public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler, IScrollHand
         if (_isTransitioning) return;
         _isTransitioning = true;
 
-        Debug.Log("[Ending] Ending sequence complete. Deleting all save data and returning to Main Menu...");
-
-        if (SaveManager.Instance != null)
+        var saves = SaveManager.Instance;
+        if (saves.TryDeleteSave())
         {
-            SaveManager.Instance.DeleteSaveAndRestart();
+            saves.ReturnToMainMenu();
+            return;
         }
-        else
-        {
-            string savePath = System.IO.Path.Combine(Application.persistentDataPath, SaveManager.SaveFileName);
-            if (System.IO.File.Exists(savePath))
-            {
-                try
-                {
-                    System.IO.File.Delete(savePath);
-                }
-                catch (System.Exception ex)
-                {
-                    Debug.LogError("[Ending] Failed to delete save file: " + ex.Message);
-                }
-            }
 
-            if (SelectionPlayer.instance != null)
-            {
-                Destroy(SelectionPlayer.instance.gameObject);
-            }
-            BaseProfessors.IsAnyMinigameActive = false;
-            BaseProfessors.ActiveProfessor = null;
-            Time.timeScale = 1f;
-            SceneManager.LoadScene(0);
-        }
+        saves.Confirm("حذف ذخیره ناموفق بود. دوباره تلاش کنیم؟", () =>
+        {
+            _isTransitioning = false;
+            CompleteEndingAndReturnToMenu();
+        }, saves.ReturnToMainMenu);
     }
 }

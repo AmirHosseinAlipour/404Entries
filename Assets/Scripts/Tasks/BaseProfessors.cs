@@ -611,10 +611,10 @@ public class BaseProfessors : MonoBehaviour
 
     public virtual void ApplyModernVisualStyles()
     {
-        Sprite cardPanel = DialoguePaper.Background;
-        Sprite btnNormal = Resources.Load<Sprite>("UI/dialogue_button_normal");
-        Sprite btnHover = Resources.Load<Sprite>("UI/dialogue_button_hover");
-        Sprite btnPressed = Resources.Load<Sprite>("UI/dialogue_button_pressed");
+        Sprite cardPanel = Resources.Load<Sprite>("UI/professor_prompt_panel");
+        Sprite btnNormal = Resources.Load<Sprite>("UI/professor_choice_normal");
+        Sprite btnHover = Resources.Load<Sprite>("UI/professor_choice_hover");
+        Sprite btnPressed = Resources.Load<Sprite>("UI/professor_choice_pressed");
 
         // 1. Style StartPanel (the outer Background_Panel dialog card)
         if (StartPanel != null)

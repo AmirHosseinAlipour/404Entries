@@ -1,4 +1,3 @@
-using System;
 using ArabicSupport;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,10 +8,14 @@ public class UIManager : MonoBehaviour
     public Button button1;
     public Button button2;
     [SerializeField] private Text languageLabel;
+    [SerializeField] private ButtonTransition buttonTransition;
     [Header("Panels")]
     public RectTransform panel1;
     public RectTransform panel2;
     
+    private Button loadButton;
+    private float originalStartY;
+
     private bool panel1Active = false;
     private bool panel2Active = false;
 
@@ -44,13 +47,41 @@ public class UIManager : MonoBehaviour
         if (panel2 != null) panel2.gameObject.SetActive(false);
         panel1Active = false;
         panel2Active = false;
+        if (button1 == null || button2 == null) return;
+
+        var start = (RectTransform)button1.transform;
+        originalStartY = start.anchoredPosition.y;
+        loadButton = SaveFeedback.CloneMenuButton(button1, "Load", "بارگذاری", LoadGame);
+        loadButton.transform.SetSiblingIndex(start.GetSiblingIndex() + 1);
+        buttonTransition?.InsertAfter(start, (RectTransform)loadButton.transform);
+        RefreshLoadButton();
     }
 
-    void Start()
+    private void Start()
     {
         if (button1 != null) button1.onClick.AddListener(OpenPanel1);
         if (button2 != null) button2.onClick.AddListener(OpenPanel2);
         DeactivateAllPanels();
+    }
+
+    private void LoadGame()
+    {
+        if (!SaveManager.Instance.TryLoadSave())
+            RefreshLoadButton();
+    }
+
+    private void RefreshLoadButton()
+    {
+        bool valid = SaveManager.Instance.HasValidSave;
+        loadButton.gameObject.SetActive(valid);
+        var start = (RectTransform)button1.transform;
+        start.anchoredPosition = new Vector2(start.anchoredPosition.x, originalStartY);
+        if (!valid) return;
+        var credit = (RectTransform)button2.transform;
+        var load = (RectTransform)loadButton.transform;
+        float spacing = Mathf.Max(start.rect.height, credit.rect.height) + 22f;
+        start.anchoredPosition = new Vector2(start.anchoredPosition.x, credit.anchoredPosition.y + 2 * spacing);
+        load.anchoredPosition = new Vector2(load.anchoredPosition.x, credit.anchoredPosition.y + spacing);
     }
 
     public void OpenPanel1()

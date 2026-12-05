@@ -83,6 +83,8 @@ public class FailOrPass : BaseProfessors
                 return;
             }
 
+            if (!DialogueSequenceTrigger.IsLibraryTaskActive) return;
+
             ActiveProfessor = this;
             FindReferences();
             AutoDiscoverUI();
@@ -98,7 +100,7 @@ public class FailOrPass : BaseProfessors
 
             // Check if bottom dialogue sequence is present and needs to run first
             DialogueSequenceTrigger seq = FindAnyObjectByType<DialogueSequenceTrigger>();
-            if (seq != null && !DialogueSequenceTrigger.HasKetabkhonehDialogueCompleted && !seq.HasCompleted)
+            if (seq != null && !seq.HasCompleted)
             {
                 // Ensure upper StartPanel and acceptRect are completely hidden while bottom dialogue is playing!
                 if (StartPanel != null) StartPanel.gameObject.SetActive(false);
@@ -206,8 +208,7 @@ public class FailOrPass : BaseProfessors
         }
         else if (dialogueText != null)
         {
-            string localized = LocalizationManager.Get(challengeDialogue, challengeDialogue);
-            dialogueText.text = LocalizationManager.IsRTL ? FarsiTypewriter.FixRTL(localized, dialogueText) : localized;
+            dialogueText.text = FarsiTypewriter.LocalizeForDisplay(challengeDialogue, dialogueText);
         }
 
         SetAcceptButtonsVisible(true);

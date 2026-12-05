@@ -161,6 +161,8 @@ public class PaperManager : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale <= 0f) return;
+
         if (chosen != null && chosen.isTyping)
         {
             bool skip = false;
@@ -197,10 +199,10 @@ public class PaperManager : MonoBehaviour
             c.sortingOrder = 100;
         }
 
-        Sprite cardPanel = DialoguePaper.Background;
-        Sprite btnNormal = Resources.Load<Sprite>("UI/dialogue_button_normal");
-        Sprite btnHover = Resources.Load<Sprite>("UI/dialogue_button_hover");
-        Sprite btnPressed = Resources.Load<Sprite>("UI/dialogue_button_pressed");
+        Sprite cardPanel = Resources.Load<Sprite>("UI/professor_prompt_panel");
+        Sprite btnNormal = Resources.Load<Sprite>("UI/professor_choice_normal");
+        Sprite btnHover = Resources.Load<Sprite>("UI/professor_choice_hover");
+        Sprite btnPressed = Resources.Load<Sprite>("UI/professor_choice_pressed");
 
         Image panelImg = dialogueBox.GetComponent<Image>();
         if (panelImg != null && cardPanel != null)
@@ -276,22 +278,22 @@ public class PaperManager : MonoBehaviour
         {
             var ftw1 = texts[1].GetComponent<FarsiTypewriter>();
             if (ftw1 != null) ftw1.typeWriterEffect = false;
-            texts[1].color = Color.white;
+            BaseProfessors.StyleText(texts[1]);
             texts[1].text = LocalizationManager.IsRTL ? ArabicFixer.Fix("بله", true, true) : LocalizationManager.Translate("بله");
         }
         if (texts != null && texts.Length > 2 && texts[2] != null)
         {
             var ftw2 = texts[2].GetComponent<FarsiTypewriter>();
             if (ftw2 != null) ftw2.typeWriterEffect = false;
-            texts[2].color = Color.white;
+            BaseProfessors.StyleText(texts[2]);
             texts[2].text = LocalizationManager.IsRTL ? ArabicFixer.Fix("خیر", true, true) : LocalizationManager.Translate("خیر");
         }
 
         // 2. Type out question on texts[0] ("از این تصمیم مطمئنی؟")
         if (texts != null && texts.Length > 0 && texts[0] != null)
         {
-            texts[0].color = Color.white;
-            string question = LocalizationManager.Get("از این تصمیم مطمئنی؟", "از این تصمیم مطمئنی؟");
+            BaseProfessors.StyleText(texts[0]);
+            const string question = "از این تصمیم مطمئنی؟";
             FarsiTypewriter ftw = texts[0].GetComponent<FarsiTypewriter>();
             if (ftw != null)
             {
@@ -308,7 +310,7 @@ public class PaperManager : MonoBehaviour
             }
             else
             {
-                texts[0].text = LocalizationManager.IsRTL ? FarsiTypewriter.FixRTL(question, texts[0]) : question;
+                texts[0].text = FarsiTypewriter.LocalizeForDisplay(question, texts[0]);
             }
         }
 

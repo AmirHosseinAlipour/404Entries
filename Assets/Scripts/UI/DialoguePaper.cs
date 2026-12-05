@@ -23,7 +23,8 @@ public sealed class DialoguePaper : ScriptableObject
             if (!node.TryGetComponent(out Image image) || image.sprite == null || image.color.a == 0f)
                 continue;
 
-            if (image.sprite != sprite) return false;
+            if (image.sprite != sprite && image.sprite.name != "professor_prompt_panel" &&
+                image.sprite.name != "professor_choice_normal") return false;
             text.color = Ink;
             if (text.TryGetComponent(out Shadow shadow)) shadow.enabled = false;
             return true;

@@ -22,16 +22,17 @@ public class DialogueSequenceTrigger : MonoBehaviour
 
     public static event System.Action OnAnyConversationCompleted;
     public static bool IsAnyConversationActive { get; private set; } = false;
-    public static bool HasKetabkhonehDialogueCompleted = false;
+    private const int LibraryTaskIndex = 15;
+    internal static bool IsLibraryTaskActive => TaskManager.Instance != null &&
+        TaskManager.Instance.GetCurrentTaskIndex() == LibraryTaskIndex;
 
     public bool HasCompleted { get; private set; } = false;
     public bool IsInConversation => inConversation;
 
     private void Start()
     {
-        if (TaskManager.Instance != null && TaskManager.Instance.taskCompleted != null && TaskManager.Instance.taskCompleted.Length > 15 && TaskManager.Instance.taskCompleted[15])
+        if (TaskManager.Instance != null && TaskManager.Instance.IsTaskCompleted(LibraryTaskIndex))
         {
-            HasKetabkhonehDialogueCompleted = true;
             Destroy(gameObject);
             return;
         }
@@ -160,7 +161,7 @@ public class DialogueSequenceTrigger : MonoBehaviour
 
     public void StartConversation()
     {
-        if (inConversation || HasCompleted || HasKetabkhonehDialogueCompleted) return;
+        if (!IsLibraryTaskActive || inConversation || HasCompleted) return;
 
         if (_exitRoutine != null)
         {
@@ -319,7 +320,6 @@ public class DialogueSequenceTrigger : MonoBehaviour
         inConversation = false;
         IsAnyConversationActive = false;
         HasCompleted = true;
-        HasKetabkhonehDialogueCompleted = true;
 
         OnAnyConversationCompleted?.Invoke();
 
