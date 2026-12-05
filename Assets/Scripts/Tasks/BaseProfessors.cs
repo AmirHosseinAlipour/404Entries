@@ -41,6 +41,14 @@ public class BaseProfessors : MonoBehaviour
     public static BaseProfessors ActiveProfessor = null;
     public bool isMinigameActive = false;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticMinigameState()
+    {
+        IsAnyMinigameActive = false;
+        ActiveProfessor = null;
+        _cachedMiniMap = null;
+    }
+
     protected Button _allTasksBackButton;
     protected Button _currentTaskButton;
     protected GameObject _joyStick;
