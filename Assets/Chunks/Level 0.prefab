@@ -25306,6 +25306,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4579872248148329975}
+  - {fileID: 6941652430610616860}
   - {fileID: 1777578565792854579}
   - {fileID: 7635956672159583706}
   - {fileID: 1598931140374188671}
@@ -307777,37 +307778,6 @@ TilemapRenderer:
   m_SortOrder: 0
   m_Mode: 0
   m_DetectChunkCullingBounds: 0
---- !u!1 &6904390658967474309
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7164193711334258773}
-  m_Layer: 0
-  m_Name: Point (6)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7164193711334258773
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6904390658967474309}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -52.84, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8121996516923778438}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7218614495730884736
 GameObject:
   m_ObjectHideFlags: 0
@@ -308720,7 +308690,6 @@ Transform:
   - {fileID: 1580325107804297827}
   - {fileID: 5945036179239262105}
   - {fileID: 3661255358376818566}
-  - {fileID: 7164193711334258773}
   m_Father: {fileID: 5997582091661987320}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8375517239841136330
@@ -312066,6 +312035,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1406152878575488017, guid: 5d4e5f60718293a4b5c6d7e8f1a2b3c4, type: 3}
+      propertyPath: checkpointId
+      value: 6b935524d437473b84f3d088640913b6
+      objectReference: {fileID: 0}
     - target: {fileID: 7250444081581672313, guid: 5d4e5f60718293a4b5c6d7e8f1a2b3c4, type: 3}
       propertyPath: m_Name
       value: Save Checkpoint (1)
@@ -312085,10 +312058,6 @@ PrefabInstance:
     - target: {fileID: 8714570144998226936, guid: 5d4e5f60718293a4b5c6d7e8f1a2b3c4, type: 3}
       propertyPath: m_Offset.y
       value: -1.29422
-      objectReference: {fileID: 0}
-    - target: {fileID: 1406152878575488017, guid: 5d4e5f60718293a4b5c6d7e8f1a2b3c4, type: 3}
-      propertyPath: checkpointId
-      value: 6b935524d437473b84f3d088640913b6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -312652,6 +312621,96 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4106550582407380624, guid: e6f0c82187967bc459269d95bbacf75a, type: 3}
   m_PrefabInstance: {fileID: 1262138555467765247}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2415478348055487332
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 8524426568327859711}
+    m_Modifications:
+    - target: {fileID: 959018665027672117, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_Text
+      value: "\u0627\u06AF\u0647 \u062D\u0648\u0635\u0644\u0647 \u062A \u0633\u0631\u0631\u0641\u062A\u0647 \u0645\u06CC\u062A\u0648\u0646\u06CC \u0628\u0631\u06CC \u062A\u0648 CE meme 1403 \u0628\u06AF\u0631\u062F\u06CC\n\u0645\u06CC\u0645\u0627\u0634\u0648\u0646 \u0634\u0627\u0647\u06A9\u0627\u0631\u0647"
+      objectReference: {fileID: 0}
+    - target: {fileID: 1045269245102889237, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_Name
+      value: RandomPeople4 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 4726100838735735799, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_Size.x
+      value: 0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4726100838735735799, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_Size.y
+      value: 0.25
+      objectReference: {fileID: 0}
+    - target: {fileID: 4726100838735735799, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_SpriteTilingProperty.oldSize.x
+      value: 0.16685979
+      objectReference: {fileID: 0}
+    - target: {fileID: 4726100838735735799, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_SpriteTilingProperty.oldSize.y
+      value: 0.3231818
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -21.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 83.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 5.311005
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7796607638420750617, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8101565380621079267, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 5471749179971902665, guid: 9401154043358e14b9796fd7b982dd1d, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+--- !u!4 &6941652430610616860 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4742348518306050424, guid: fbc72c4a5ae1ab648bfcd5ed6f0fd15c, type: 3}
+  m_PrefabInstance: {fileID: 2415478348055487332}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3065914573408253163
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -313120,6 +313179,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1406152878575488017, guid: 5d4e5f60718293a4b5c6d7e8f1a2b3c4, type: 3}
+      propertyPath: checkpointId
+      value: 67a19c7cd21e4fad95c19fdcc2af9e45
+      objectReference: {fileID: 0}
     - target: {fileID: 7250444081581672313, guid: 5d4e5f60718293a4b5c6d7e8f1a2b3c4, type: 3}
       propertyPath: m_Name
       value: Save Checkpoint
@@ -313139,10 +313202,6 @@ PrefabInstance:
     - target: {fileID: 8714570144998226936, guid: 5d4e5f60718293a4b5c6d7e8f1a2b3c4, type: 3}
       propertyPath: m_Offset.y
       value: -1.29422
-      objectReference: {fileID: 0}
-    - target: {fileID: 1406152878575488017, guid: 5d4e5f60718293a4b5c6d7e8f1a2b3c4, type: 3}
-      propertyPath: checkpointId
-      value: 67a19c7cd21e4fad95c19fdcc2af9e45
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
