@@ -1,299 +1,359 @@
 using System;
-using System.IO;
 using System.Collections;
+using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+#if UNITY_EDITOR
 using UnityEngine.InputSystem;
+#endif
 
 public class SaveManager : MonoBehaviour
 {
-    private static SaveManager _instance;
+    public const string SaveFileName = "gamesave.json";
+    private const string GameplayScene = "Prototype";
+    private const string MenuScene = "MainMenu";
+    private static SaveManager instance;
+
+    private SaveData pendingLoad;
+    private string checkpointId;
+    private readonly HashSet<SaveTrigger> occupiedCheckpoints = new();
+    private SaveTrigger visitedCheckpoint;
+    private bool ready;
+    private bool initializedScene;
+    private bool changingScene;
+    private bool hasUnsavedProgress;
+    private SaveFeedback feedback;
+
     public static SaveManager Instance
     {
         get
         {
-            if (_instance == null)
-            {
-                _instance = FindAnyObjectByType<SaveManager>();
-                if (_instance == null)
-                {
-                    GameObject go = new GameObject("SaveManager");
-                    _instance = go.AddComponent<SaveManager>();
-                    DontDestroyOnLoad(go);
-                }
-            }
-            return _instance;
-        }
-        private set
-        {
-            _instance = value;
+            if (instance == null)
+                instance = new GameObject("SaveManager").AddComponent<SaveManager>();
+            return instance;
         }
     }
 
-    public const string SaveFileName = "gamesave.json";
+    private string SavePath => Path.Combine(Application.persistentDataPath, SaveFileName);
+
+    public bool HasFile => File.Exists(SavePath);
+    public bool HasValidSave => TryRead(SavePath, out _);
+    public bool HasUnsavedProgress => hasUnsavedProgress || BaseProfessors.IsAnyMinigameActive ||
+        Amozesh.IsAnyDialogueActive;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void AutoInitialize()
+    private static void Initialize()
     {
-        if (_instance == null)
-        {
-            GameObject go = new GameObject("SaveManager");
-            _instance = go.AddComponent<SaveManager>();
-            DontDestroyOnLoad(go);
-        }
+        _ = Instance;
     }
 
     private void Awake()
     {
-        if (_instance != null && _instance != this)
+        if (instance != null && instance != this)
         {
             Destroy(gameObject);
             return;
         }
-        _instance = this;
+
+        instance = this;
         DontDestroyOnLoad(gameObject);
+        SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
     private void Start()
     {
-        if (SceneManager.GetActiveScene().buildIndex != 0 && HasSaveFile())
-        {
-            StartCoroutine(ApplySaveNextFrame());
-        }
+        // With scene reload disabled, Play can begin without a sceneLoaded event.
+        if (!initializedScene)
+            OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
     }
 
-    private void OnEnable()
-    {
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    private void OnDisable()
+    private void OnDestroy()
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
+#if UNITY_EDITOR
     private void Update()
     {
-        bool jPressed = false;
-        if (Keyboard.current != null && Keyboard.current.jKey.wasPressedThisFrame)
-        {
-            jPressed = true;
-        }
-        else if (Input.GetKeyDown(KeyCode.J))
-        {
-            jPressed = true;
-        }
-
-        if (jPressed)
-        {
-            DeleteSaveAndRestart();
-        }
+        if (Keyboard.current?.jKey.wasPressedThisFrame == true && TryDeleteSave())
+            ReturnToMainMenu();
     }
+#endif
 
-    public string GetSaveFilePath()
+    internal static bool TryRead(string path, out SaveData data)
     {
-        return Path.Combine(Application.persistentDataPath, SaveFileName);
-    }
+        data = null;
+        if (!File.Exists(path)) return false;
 
-    public bool HasSaveFile()
-    {
-        return File.Exists(GetSaveFilePath());
-    }
-
-    public void SaveGame(Vector3? overridePlayerPos = null)
-    {
-        SaveData data = new SaveData();
-        data.saveTimestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-        data.sceneName = SceneManager.GetActiveScene().name;
-
-        Vector3 playerPosition = Vector3.zero;
-        if (overridePlayerPos.HasValue)
+        try
         {
-            playerPosition = overridePlayerPos.Value;
-        }
-        else
-        {
-            GameObject playerObj = GameObject.FindWithTag("Player");
-            if (playerObj != null)
+            var candidate = new SaveData();
+            JsonUtility.FromJsonOverwrite(File.ReadAllText(path), candidate);
+            if (candidate.playerID < 0 || candidate.playerID > 1 || candidate.taskCompleted == null)
+                return false;
+
+            if (candidate.version == 0 &&
+                (candidate.taskCompleted.Length == SaveData.TaskCount ||
+                 candidate.taskCompleted.Length == SaveData.TaskCount + 1))
             {
-                playerPosition = playerObj.transform.position;
+                // Older saves used the same task order with one extra flag in Prototype.
+                Array.Resize(ref candidate.taskCompleted, SaveData.TaskCount);
+                candidate.checkpointId = string.Empty;
+                candidate.version = SaveData.CurrentVersion;
             }
-        }
-        data.playerX = playerPosition.x;
-        data.playerY = playerPosition.y;
-        data.playerZ = playerPosition.z;
 
-        if (TaskManager.Instance != null && TaskManager.Instance.taskCompleted != null)
+            if (candidate.version != SaveData.CurrentVersion ||
+                candidate.taskCompleted.Length != SaveData.TaskCount ||
+                (!string.IsNullOrEmpty(candidate.checkpointId) && string.IsNullOrWhiteSpace(candidate.checkpointId)))
+                return false;
+
+            data = candidate;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
         {
-            data.taskCompleted = (bool[])TaskManager.Instance.taskCompleted.Clone();
-            data.currentTaskIndex = TaskManager.Instance.GetCurrentTaskIndex();
+            return false;
         }
-
-        if (SelectionPlayer.instance != null)
-        {
-            data.playerID = SelectionPlayer.instance.PlayerID;
-        }
-
-        data.language = (int)LocalizationManager.CurrentLanguage;
-
-        string json = JsonUtility.ToJson(data, true);
-        File.WriteAllText(GetSaveFilePath(), json);
-        Debug.Log("[SaveManager] Save written to: " + GetSaveFilePath() + " | Task Index: " + data.currentTaskIndex + " | Player Position: " + playerPosition);
     }
 
-    public bool LoadGame()
+    internal static void WriteSave(string path, SaveData data)
     {
-        string path = GetSaveFilePath();
-        if (!File.Exists(path))
+        string temporaryPath = path + ".tmp";
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        try
         {
+            File.WriteAllText(temporaryPath, JsonUtility.ToJson(data));
+            if (File.Exists(path))
+                File.Replace(temporaryPath, path, null);
+            else
+                File.Move(temporaryPath, path);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
+    }
+
+    internal void EnterCheckpoint(SaveTrigger checkpoint)
+    {
+        if (!ready || changingScene || !occupiedCheckpoints.Add(checkpoint)) return;
+        if (visitedCheckpoint == null)
+            Feedback.PlayRestroomFlush();
+        if (visitedCheckpoint == null || checkpoint.IsDefaultCheckpoint)
+            visitedCheckpoint = checkpoint;
+    }
+
+    internal void ExitCheckpoint(SaveTrigger checkpoint) => occupiedCheckpoints.Remove(checkpoint);
+
+    internal static void CancelCheckpointVisit(SaveTrigger checkpoint)
+    {
+        // Disabling or unloading the trigger does not count as leaving it.
+        if (instance == null || !instance.occupiedCheckpoints.Remove(checkpoint) ||
+            instance.occupiedCheckpoints.Count != 0) return;
+
+        instance.visitedCheckpoint = null;
+        instance.feedback?.StopRestroomFlush();
+    }
+
+    private void LateUpdate()
+    {
+        if (!ready || changingScene || occupiedCheckpoints.Count != 0 || visitedCheckpoint == null) return;
+
+        var checkpoint = visitedCheckpoint;
+        visitedCheckpoint = null;
+        feedback?.StopRestroomFlush();
+        if (string.IsNullOrWhiteSpace(checkpoint.CheckpointId))
+        {
+            Debug.LogWarning("[Save] Checkpoint has no ID. Save its scene or prefab before playing.", checkpoint);
+            Feedback.ShowMessage("ذخیرهٔ بازی ناموفق بود");
+            return;
+        }
+
+        checkpointId = checkpoint.CheckpointId;
+        SaveProgress(playAutosaveSound: false);
+    }
+
+    internal void MarkProgressUnsaved() => hasUnsavedProgress = true;
+
+    internal void SaveProgress(bool playAutosaveSound = true)
+    {
+        if (!ready || changingScene || SceneManager.GetActiveScene().name != GameplayScene) return;
+
+        hasUnsavedProgress = true;
+        var tasks = TaskManager.Instance;
+        if (tasks == null || tasks.taskCompleted?.Length != SaveData.TaskCount)
+        {
+            Debug.LogError("[Save] Gameplay task count does not match the save format.");
+            Feedback.ShowMessage("ذخیرهٔ بازی ناموفق بود");
+            return;
+        }
+
+        var data = new SaveData
+        {
+            version = SaveData.CurrentVersion,
+            taskCompleted = tasks.taskCompleted,
+            playerID = SelectionPlayer.instance == null ? 0 : SelectionPlayer.instance.PlayerID,
+            checkpointId = checkpointId ?? FindCheckpoint(null)?.CheckpointId ?? string.Empty
+        };
+
+        try
+        {
+            WriteSave(SavePath, data);
+        }
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+        {
+            Debug.LogWarning("[Save] Could not write save: " + ex.Message);
+            Feedback.ShowMessage("ذخیرهٔ بازی ناموفق بود");
+            return;
+        }
+
+        hasUnsavedProgress = false;
+        Feedback.ShowSaved(playAutosaveSound);
+    }
+
+    private SaveFeedback Feedback => feedback != null ? feedback : feedback = SaveFeedback.GetOrCreate(this);
+
+    public void Confirm(string message, Action confirm, Action cancel = null)
+    {
+        Feedback.Confirm(message, confirm, cancel);
+    }
+
+    internal bool CancelConfirmation() => feedback != null && feedback.CancelConfirmation();
+
+    public bool TryLoadSave()
+    {
+        if (changingScene) return false;
+        if (!TryRead(SavePath, out var data))
+        {
+            Feedback.ShowMessage("ذخیرهٔ معتبری پیدا نشد");
             return false;
         }
 
-        string json = File.ReadAllText(path);
-        if (string.IsNullOrEmpty(json))
-        {
-            return false;
-        }
-
-        SaveData data = JsonUtility.FromJson<SaveData>(json);
-        if (data == null)
-        {
-            return false;
-        }
-
-        ApplySaveData(data);
-        Debug.Log("[SaveManager] Save loaded successfully! Task Index: " + data.currentTaskIndex + " | Player Position: (" + data.playerX + ", " + data.playerY + ", " + data.playerZ + ")");
+        changingScene = true;
+        pendingLoad = data;
+        SelectionPlayer.UseSavedCharacter(data.playerID);
+        Time.timeScale = 1;
+        SceneManager.LoadScene(GameplayScene);
         return true;
     }
 
-    public void ApplySaveData(SaveData data)
+    public void StartNewGame()
     {
-        if (SelectionPlayer.instance != null && !SelectionPlayer.instance.HasConfirmedSelection)
-        {
-            SelectionPlayer.instance.PlayerID = data.playerID;
-        }
+        if (changingScene) return;
+        changingScene = true;
+        Time.timeScale = 1;
+        SceneManager.LoadScene(GameplayScene);
+    }
 
-        GameObject player = GameObject.FindWithTag("Player");
-        if (player != null)
+    public bool TryDeleteSave()
+    {
+        try
         {
-            Vector3 targetPos = new Vector3(data.playerX, data.playerY, data.playerZ);
-            Rigidbody2D rb = player.GetComponent<Rigidbody2D>();
-            if (rb != null)
-            {
-                rb.linearVelocity = Vector2.zero;
-                rb.angularVelocity = 0f;
-                rb.position = new Vector2(targetPos.x, targetPos.y);
-            }
-            player.transform.position = targetPos;
-            PlayerController pc = player.GetComponent<PlayerController>();
-            if (pc != null)
-            {
-                pc.Respawn(targetPos);
-            }
+            File.Delete(SavePath);
+            return true;
         }
-
-        if (TaskManager.Instance != null && data.taskCompleted != null && TaskManager.Instance.taskCompleted != null)
+        catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
         {
-            int count = Mathf.Min(data.taskCompleted.Length, TaskManager.Instance.taskCompleted.Length);
-            for (int i = 0; i < count; i++)
-            {
-                TaskManager.Instance.taskCompleted[i] = data.taskCompleted[i];
-                if (TaskManager.Instance.taskDataList != null && i < TaskManager.Instance.taskDataList.Count && TaskManager.Instance.taskDataList[i] != null)
-                {
-                    TaskManager.Instance.taskDataList[i].isCompleted = data.taskCompleted[i];
-                }
-            }
-            TaskManager.Instance.SetImage();
-            TaskManager.Instance.NotifyTasksUpdated();
-            TaskManager.Instance.UpdateActiveTarget();
+            Debug.LogWarning("[Save] Could not delete save: " + ex.Message);
+            Feedback.ShowMessage("حذف ذخیره ناموفق بود");
+            return false;
         }
+    }
 
-        BaseProfessors.IsAnyMinigameActive = false;
-        BaseProfessors.ActiveProfessor = null;
-        MusicChange.RestoreMainMusicGlobal();
-        TaskUI.SetTopUIVisible(true);
-
-        TaskUI taskUI = FindAnyObjectByType<TaskUI>();
-        if (taskUI != null)
+    public void ReturnToMainMenu()
+    {
+        if (changingScene) return;
+        changingScene = true;
+        if (SelectionPlayer.instance != null)
         {
-            taskUI.UpdateUI();
+            Destroy(SelectionPlayer.instance.gameObject);
+            SelectionPlayer.instance = null;
         }
-
-        if (GameManager.Instance != null && TaskManager.Instance != null)
-        {
-            GameManager.Instance.ChangeCurrentIndex();
-            int currentIdx = TaskManager.Instance.GetCurrentTaskIndex();
-            if (GameManager.Instance.taskTriggers != null)
-            {
-                for (int i = 0; i < GameManager.Instance.taskTriggers.Count; i++)
-                {
-                    if (GameManager.Instance.taskTriggers[i] == null) continue;
-                    Collider2D col = GameManager.Instance.taskTriggers[i].GetComponent<Collider2D>();
-                    Target target = GameManager.Instance.taskTriggers[i].GetComponent<Target>();
-                    if (i == currentIdx)
-                    {
-                        if (col != null) col.isTrigger = true;
-                        if (target != null) target.EnableTarget();
-                    }
-                    else
-                    {
-                        if (col != null) col.isTrigger = false;
-                        if (target != null) target.DisableTarget();
-                    }
-                }
-            }
-        }
+        Time.timeScale = 1;
+        SceneManager.LoadScene(MenuScene);
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.buildIndex != 0)
-        {
-            StartCoroutine(ApplySaveNextFrame());
-        }
-    }
+        if (scene != SceneManager.GetActiveScene()) return;
 
-    private IEnumerator ApplySaveNextFrame()
-    {
-        yield return null;
-        if (HasSaveFile())
-        {
-            LoadGame();
-        }
-        yield return new WaitForFixedUpdate();
-        if (HasSaveFile())
-        {
-            LoadGame();
-        }
-    }
-
-    public void DeleteSaveFile()
-    {
-        string path = GetSaveFilePath();
-        if (File.Exists(path))
-        {
-            try
-            {
-                File.Delete(path);
-                Debug.Log("[SaveManager] Save file deleted: " + path);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError("[SaveManager] Error deleting save file: " + ex.Message);
-            }
-        }
-    }
-
-    public void DeleteSaveAndRestart()
-    {
-        DeleteSaveFile();
-        if (SelectionPlayer.instance != null)
-        {
-            Destroy(SelectionPlayer.instance.gameObject);
-        }
+        initializedScene = true;
+        checkpointId = null;
+        visitedCheckpoint = null;
+        occupiedCheckpoints.Clear();
+        feedback?.StopRestroomFlush();
+        ready = false;
+        hasUnsavedProgress = true;
         BaseProfessors.IsAnyMinigameActive = false;
         BaseProfessors.ActiveProfessor = null;
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(0);
+
+        var load = pendingLoad;
+        pendingLoad = null;
+        changingScene = false;
+
+        if (scene.name != GameplayScene) return;
+        MusicChange.RestoreMainMusicGlobal();
+        if (load == null)
+            ready = true;
+        else
+            StartCoroutine(RestoreAfterStart(scene, load));
+    }
+
+    private IEnumerator RestoreAfterStart(Scene scene, SaveData data)
+    {
+        yield return null;
+        if (scene != SceneManager.GetActiveScene()) yield break;
+
+        var player = GameObject.FindWithTag("Player");
+        var tasks = TaskManager.Instance;
+        if (player == null || tasks == null || tasks.taskCompleted?.Length != data.taskCompleted.Length)
+        {
+            Debug.LogError("[Save] Could not restore gameplay. Player or task configuration is missing.");
+            Feedback.ShowMessage("بارگذاری بازی ناموفق بود");
+            ready = true;
+            yield break;
+        }
+
+        tasks.RestoreProgress(data.taskCompleted);
+        GameManager.Instance?.RefreshTaskTriggers();
+
+        var checkpoint = FindCheckpoint(data.checkpointId);
+        if (checkpoint != null)
+        {
+            checkpointId = checkpoint.CheckpointId;
+            if (player.TryGetComponent<PlayerController>(out var controller))
+                controller.Respawn(checkpoint.SpawnPosition);
+            else
+                player.transform.position = checkpoint.SpawnPosition;
+        }
+
+        Physics2D.SyncTransforms();
+        var colliders = player.GetComponentsInChildren<Collider2D>();
+        foreach (var trigger in FindObjectsByType<SaveTrigger>())
+            if (trigger.gameObject.scene == scene)
+                trigger.SuppressSpawnContacts(colliders);
+
+        hasUnsavedProgress = false;
+        ready = true;
+    }
+
+    private static SaveTrigger FindCheckpoint(string id)
+    {
+        var scene = SceneManager.GetActiveScene();
+        SaveTrigger fallback = null;
+        foreach (var trigger in FindObjectsByType<SaveTrigger>())
+        {
+            if (!trigger.isActiveAndEnabled || trigger.gameObject.scene != scene ||
+                string.IsNullOrWhiteSpace(trigger.CheckpointId))
+                continue;
+            if (string.Equals(trigger.CheckpointId, id, StringComparison.OrdinalIgnoreCase))
+                return trigger;
+            if (trigger.IsDefaultCheckpoint &&
+                (fallback == null || string.CompareOrdinal(trigger.CheckpointId, fallback.CheckpointId) < 0))
+                fallback = trigger;
+        }
+        return fallback;
     }
 }

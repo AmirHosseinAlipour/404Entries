@@ -100,9 +100,13 @@ public class TaskManager : MonoBehaviour
         }
     }
 
-    public void CompleteTask(int index)
+    public void CompleteTask(int index) => CompleteTask(index, true);
+
+    internal void CompleteArrivalTask(int index) => CompleteTask(index, false);
+
+    private void CompleteTask(int index, bool autosave)
     {
-        if (taskCompleted != null && index >= 0 && index < taskCompleted.Length)
+        if (taskCompleted != null && index >= 0 && index < taskCompleted.Length && !taskCompleted[index])
         {
             taskCompleted[index] = true;
             if (taskDataList != null && index < taskDataList.Count && taskDataList[index] != null)
@@ -113,10 +117,27 @@ public class TaskManager : MonoBehaviour
             OnTaskStateChanged?.Invoke(index, true);
             OnTasksUpdated?.Invoke();
             UpdateActiveTarget();
+            var saves = SaveManager.Instance;
+            if (autosave)
+                saves.SaveProgress();
+            else
+                saves.MarkProgressUnsaved();
         }
     }
 
-    public void NotifyTasksUpdated()
+    internal void RestoreProgress(bool[] completed)
+    {
+        Array.Copy(completed, taskCompleted, completed.Length);
+        if (taskDataList != null)
+        {
+            for (int i = 0; i < Mathf.Min(taskDataList.Count, completed.Length); i++)
+                if (taskDataList[i] != null)
+                    taskDataList[i].isCompleted = completed[i];
+        }
+        NotifyTasksUpdated();
+    }
+
+    private void NotifyTasksUpdated()
     {
         OnCurrentIndexChange?.Invoke();
         OnTasksUpdated?.Invoke();

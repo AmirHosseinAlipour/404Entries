@@ -334,7 +334,7 @@ public class Masoumi : BaseProfessors
             }
             else
             {
-                textLevels.text = texts[_currentLevel];
+                textLevels.text = FarsiTypewriter.LocalizeForDisplay(texts[_currentLevel], textLevels);
             }
         }
 
@@ -362,7 +362,7 @@ public class Masoumi : BaseProfessors
                     }
                     else
                     {
-                        optTxt.text = textOptions[_currentLevel].items[i];
+                        optTxt.text = FarsiTypewriter.LocalizeForDisplay(textOptions[_currentLevel].items[i], optTxt);
                     }
                 }
             }

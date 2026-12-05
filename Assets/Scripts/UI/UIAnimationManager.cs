@@ -18,11 +18,11 @@ public class UIAnimationManager : MonoBehaviour
         }
     }
 
-    public void ShowWindow(RectTransform window, float duration = 0.25f)
+    public void ShowWindow(RectTransform window, float duration = 0.25f, bool sortAsDialogue = true)
     {
         if (window == null) return;
 
-        EnsureDialogueSorting(window);
+        if (sortAsDialogue) EnsureDialogueSorting(window);
 
         // NOTE: Generic windows (elevator buttons, menus, popups) MUST NOT call CenterDialogueLayout!
         CanvasGroup cg = GetOrAddCanvasGroup(window);
@@ -34,7 +34,7 @@ public class UIAnimationManager : MonoBehaviour
         window.DOKill();
 
         float fadeDuration = Mathf.Min(duration, 0.25f);
-        cg.DOFade(1f, fadeDuration).SetEase(Ease.Linear).SetUpdate(true);
+        cg.DOFade(1f, fadeDuration).SetEase(Ease.Linear).SetUpdate(true).SetLink(window.gameObject);
     }
     
     public void ShowDialogueWindow(RectTransform window, float duration, FarsiTypewriter fw = null)
@@ -235,7 +235,7 @@ public class UIAnimationManager : MonoBehaviour
         float fadeDuration = Mathf.Min(duration, 0.2f);
         CanvasGroup cg = GetOrAddCanvasGroup(window);
         cg.DOKill();
-        cg.DOFade(0f, fadeDuration).SetEase(Ease.Linear).SetUpdate(true).OnComplete(() =>
+        cg.DOFade(0f, fadeDuration).SetEase(Ease.Linear).SetUpdate(true).SetLink(window.gameObject).OnComplete(() =>
         {
             window.gameObject.SetActive(false);
             cg.alpha = 1f;

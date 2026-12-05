@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ArabicSupport;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -16,7 +17,7 @@ public class NPCInteractUI : MonoBehaviour
     private Canvas _canvas;
     private CanvasGroup _canvasGroup;
     private RectTransform _buttonRect;
-    private Button _eButton;
+    private Text _talkLabel;
     private PlayerController _playerController;
 
     public static enterdialouge CurrentNPC => _currentNPC;
@@ -60,11 +61,14 @@ public class NPCInteractUI : MonoBehaviour
     {
         InputReader.OnInteractPressed -= HandleInteractInput;
         InputReader.OnInteractPressed += HandleInteractInput;
+        LocalizationManager.OnLanguageChanged += RefreshTalkLabel;
+        RefreshTalkLabel(LocalizationManager.CurrentLanguage);
     }
 
     private void OnDisable()
     {
         InputReader.OnInteractPressed -= HandleInteractInput;
+        LocalizationManager.OnLanguageChanged -= RefreshTalkLabel;
     }
 
     private void CreateMobileUI()
@@ -83,33 +87,20 @@ public class NPCInteractUI : MonoBehaviour
 
         gameObject.AddComponent<GraphicRaycaster>();
 
-        // 2. Create Mobile E Button Container on the BOTTOM-RIGHT side
-        GameObject btnObj = new GameObject("Mobile_E_Button");
-        btnObj.transform.SetParent(safeArea, false);
-
-        _buttonRect = btnObj.AddComponent<RectTransform>();
-        _buttonRect.anchorMin = new Vector2(1f, 0f);
-        _buttonRect.anchorMax = new Vector2(1f, 0f);
-        _buttonRect.pivot = new Vector2(0.5f, 0.5f);
-        // Positioned comfortably in the bottom-right action thumb zone (symmetrical to joystick)
-        _buttonRect.anchoredPosition = new Vector2(-160f, 160f);
-        _buttonRect.sizeDelta = new Vector2(130f, 130f);
+        var talkButton = Instantiate(Resources.Load<Button>("UI/Mobile Talk Button"), safeArea, false);
+        _buttonRect = (RectTransform)talkButton.transform;
         _buttonRect.localScale = new Vector3(0.7f, 0.7f, 1f);
+        _canvasGroup = talkButton.GetComponent<CanvasGroup>();
+        _talkLabel = talkButton.GetComponentInChildren<Text>();
+        talkButton.onClick.AddListener(OnButtonClicked);
+    }
 
-        _canvasGroup = btnObj.AddComponent<CanvasGroup>();
-        _canvasGroup.alpha = 0f;
-        _canvasGroup.blocksRaycasts = false;
-        _canvasGroup.interactable = false;
+    private void RefreshTalkLabel(GameLanguage language)
+    {
+        if (_talkLabel == null) return;
 
-        // Image
-        Image img = btnObj.AddComponent<Image>();
-        img.sprite = EPromptSprite;
-        img.preserveAspect = true;
-
-        // Button
-        _eButton = btnObj.AddComponent<Button>();
-        _eButton.transition = Selectable.Transition.None;
-        _eButton.onClick.AddListener(OnButtonClicked);
+        string text = LocalizationManager.Translate("مکالمه");
+        _talkLabel.text = language == GameLanguage.Persian ? ArabicFixer.Fix(text, true, true) : text;
     }
 
     private void OnButtonClicked()

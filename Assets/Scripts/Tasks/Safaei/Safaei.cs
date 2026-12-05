@@ -186,7 +186,7 @@ public class Safaei : BaseProfessors
         {
             if (dialogueText != null)
             {
-                dialogueText.text = phaseTexts[currentPhase];
+                dialogueText.text = FarsiTypewriter.LocalizeForDisplay(phaseTexts[currentPhase], dialogueText);
             }
             OnLectureFinished();
         }
@@ -276,7 +276,7 @@ public class Safaei : BaseProfessors
                             var txt = btn.GetComponentInChildren<Text>(true);
                             if (txt != null)
                             {
-                                txt.text = optText;
+                                txt.text = FarsiTypewriter.LocalizeForDisplay(optText, txt);
                             }
                         }
 
@@ -406,10 +406,10 @@ public class Safaei : BaseProfessors
     {
         base.ApplyModernVisualStyles();
 
-        Sprite cardPanel = DialoguePaper.Background;
-        Sprite btnNormal = Resources.Load<Sprite>("UI/dialogue_button_normal");
-        Sprite btnHover = Resources.Load<Sprite>("UI/dialogue_button_hover");
-        Sprite btnPressed = Resources.Load<Sprite>("UI/dialogue_button_pressed");
+        Sprite cardPanel = Resources.Load<Sprite>("UI/professor_prompt_panel");
+        Sprite btnNormal = Resources.Load<Sprite>("UI/professor_choice_normal");
+        Sprite btnHover = Resources.Load<Sprite>("UI/professor_choice_hover");
+        Sprite btnPressed = Resources.Load<Sprite>("UI/professor_choice_pressed");
 
         if (textPanel != null && cardPanel != null)
         {
@@ -521,7 +521,7 @@ public class Safaei : BaseProfessors
                 }
 
                 Text btnTxt = btn.GetComponentInChildren<Text>(true);
-                if (btnTxt != null)
+                if (btnTxt != null && !DialoguePaper.UsePaperInk(btnTxt))
                 {
                     btnTxt.color = Color.white;
                     Shadow shadow = btnTxt.GetComponent<Shadow>();
