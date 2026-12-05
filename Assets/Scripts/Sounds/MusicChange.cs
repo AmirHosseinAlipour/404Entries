@@ -13,6 +13,7 @@ public class MusicChange : MonoBehaviour
 
     private static Coroutine s_activeFadeCoroutine;
     private static MusicChange s_activeFadeRunner;
+    private static int s_fadeGeneration = 0;
     private static bool s_isThemeMusicActive = false;
     private static AudioSource s_sharedThemeMusic;
     private static GameObject s_sharedMusic3D;
@@ -25,6 +26,7 @@ public class MusicChange : MonoBehaviour
     {
         s_activeFadeCoroutine = null;
         s_activeFadeRunner = null;
+        s_fadeGeneration = 0;
         s_isThemeMusicActive = false;
         s_sharedThemeMusic = null;
         s_sharedMusic3D = null;
@@ -173,6 +175,7 @@ public class MusicChange : MonoBehaviour
 
     private void StopSharedFade()
     {
+        s_fadeGeneration++;
         if (s_activeFadeCoroutine != null && s_activeFadeRunner != null)
         {
             s_activeFadeRunner.StopCoroutine(s_activeFadeCoroutine);
@@ -187,6 +190,19 @@ public class MusicChange : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        // If this GameObject is disabled mid-fade, ensure ThemeMusic is not stranded at partial/zero volume
+        if (s_activeFadeRunner == this && ThemeMusic != null && s_isThemeMusicActive)
+        {
+            ThemeMusic.mute = AudioController.Instance != null && AudioController.Instance.isMusicMuted;
+            ThemeMusic.volume = GetTargetVolume();
+            s_activeFadeCoroutine = null;
+            s_activeFadeRunner = null;
+            _fadeCoroutine = null;
+        }
+    }
+
     public void PlayThemeMusic()
     {
         ResolveReferences();
@@ -195,26 +211,33 @@ public class MusicChange : MonoBehaviour
 
         if (ThemeMusic == null || MusicToChange == null) return;
 
+        bool isMuted = AudioController.Instance != null && AudioController.Instance.isMusicMuted;
+
         if (ThemeMusic.clip == MusicToChange && ThemeMusic.isPlaying)
         {
-            ThemeMusic.mute = AudioController.Instance != null && AudioController.Instance.isMusicMuted;
+            ThemeMusic.mute = isMuted;
             ThemeMusic.volume = GetTargetVolume();
             return;
         }
 
         StopSharedFade();
 
+        // Stop the main/previous track immediately so minigame/elevator music takes over cleanly
+        ThemeMusic.Stop();
+        ThemeMusic.clip = MusicToChange;
+        ThemeMusic.mute = isMuted;
+
         if (gameObject.activeInHierarchy && enabled)
         {
-            _fadeCoroutine = StartCoroutine(FadeToNewMusic(MusicToChange));
-            s_activeFadeCoroutine = _fadeCoroutine;
+            int token = ++s_fadeGeneration;
             s_activeFadeRunner = this;
+            ThemeMusic.volume = 0f;
+            ThemeMusic.Play();
+            _fadeCoroutine = StartCoroutine(FadeInCurrentMusic(token));
+            s_activeFadeCoroutine = _fadeCoroutine;
         }
         else
         {
-            ThemeMusic.Stop();
-            ThemeMusic.clip = MusicToChange;
-            ThemeMusic.mute = AudioController.Instance != null && AudioController.Instance.isMusicMuted;
             ThemeMusic.volume = GetTargetVolume();
             ThemeMusic.Play();
         }
@@ -328,40 +351,29 @@ public class MusicChange : MonoBehaviour
         return (ThemeMusic != null) ? Mathf.Clamp01(ThemeMusic.volume) : 1f;
     }
 
-    private IEnumerator FadeToNewMusic(AudioClip newClip)
+    private IEnumerator FadeInCurrentMusic(int token)
     {
-        if (ThemeMusic == null || newClip == null) yield break;
+        if (ThemeMusic == null) yield break;
 
-        float duration = Mathf.Max(0.05f, fadeDuration);
-        float startVolume = ThemeMusic.volume;
-
-        for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
-        {
-            if (!s_isThemeMusicActive || s_activeFadeRunner != this) yield break;
-            ThemeMusic.volume = Mathf.Lerp(startVolume, 0f, t / duration);
-            yield return null;
-        }
-
-        if (!s_isThemeMusicActive || s_activeFadeRunner != this) yield break;
-
-        ThemeMusic.volume = 0f;
-        ThemeMusic.clip = newClip;
-        ThemeMusic.mute = AudioController.Instance != null && AudioController.Instance.isMusicMuted;
-        ThemeMusic.Play();
+        float duration = Mathf.Clamp(fadeDuration, 0.05f, 0.5f);
 
         for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
         {
-            if (!s_isThemeMusicActive || s_activeFadeRunner != this) yield break;
+            if (!s_isThemeMusicActive || s_fadeGeneration != token) yield break;
+            ThemeMusic.mute = AudioController.Instance != null && AudioController.Instance.isMusicMuted;
             ThemeMusic.volume = Mathf.Lerp(0f, GetTargetVolume(), t / duration);
             yield return null;
         }
 
-        if (!s_isThemeMusicActive || s_activeFadeRunner != this) yield break;
+        if (!s_isThemeMusicActive || s_fadeGeneration != token) yield break;
 
         ThemeMusic.mute = AudioController.Instance != null && AudioController.Instance.isMusicMuted;
         ThemeMusic.volume = GetTargetVolume();
-        s_activeFadeCoroutine = null;
-        s_activeFadeRunner = null;
+        if (s_activeFadeRunner == this)
+        {
+            s_activeFadeCoroutine = null;
+            s_activeFadeRunner = null;
+        }
         _fadeCoroutine = null;
     }
 }

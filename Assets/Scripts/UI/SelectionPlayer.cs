@@ -13,6 +13,15 @@ public class SelectionPlayer : MonoBehaviour
     public bool HasConfirmedSelection { get; private set; }
 
     private int? pendingPlayerID;
+    public bool CanConfirmSelection => pendingPlayerID.HasValue && !HasConfirmedSelection;
+
+    internal static void UseSavedCharacter(int playerID)
+    {
+        if (instance == null)
+            new GameObject("SelectionPlayer").AddComponent<SelectionPlayer>();
+        instance.PlayerID = playerID;
+        instance.HasConfirmedSelection = true;
+    }
 
     void Awake()
     {
@@ -57,7 +66,7 @@ public class SelectionPlayer : MonoBehaviour
 
     public bool ConfirmSelection()
     {
-        if (!pendingPlayerID.HasValue || HasConfirmedSelection) return false;
+        if (!CanConfirmSelection) return false;
 
         PlayerID = pendingPlayerID.Value;
         HasConfirmedSelection = true;

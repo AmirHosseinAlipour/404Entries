@@ -1,104 +1,69 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(BoxCollider2D))]
 public class SaveTrigger : MonoBehaviour
 {
-    public bool oneTimeUse = false;
-    public float cooldown = 2f;
-    public bool saveTriggerPosition = false;
-    public AudioClip saveSound;
+    [SerializeField] private string checkpointId;
+    [SerializeField] private bool isDefaultCheckpoint;
+    [SerializeField] private Transform spawnPoint;
 
-    private bool _hasTriggered = false;
-    private float _lastSaveTime = -10f;
+    private readonly HashSet<Collider2D> playerContacts = new();
+
+    public string CheckpointId => checkpointId;
+    public bool IsDefaultCheckpoint => isDefaultCheckpoint;
+    public Vector3 SpawnPosition => spawnPoint != null ? spawnPoint.position : transform.position;
 
     private void Reset()
     {
-        BoxCollider2D col = GetComponent<BoxCollider2D>();
-        if (col != null)
-        {
-            col.isTrigger = true;
-        }
+        GetComponent<BoxCollider2D>().isTrigger = true;
+        spawnPoint = transform.Find("SpawnPoint");
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        ProcessTrigger(other);
+        if (!isActiveAndEnabled || (!other.CompareTag("Player") &&
+            (other.attachedRigidbody == null || !other.attachedRigidbody.CompareTag("Player"))))
+            return;
+
+        if (playerContacts.Add(other) && playerContacts.Count == 1)
+            SaveManager.Instance.EnterCheckpoint(this);
     }
 
-    private void OnTriggerStay2D(Collider2D other)
+    private void OnTriggerExit2D(Collider2D other)
     {
-        ProcessTrigger(other);
+        if (playerContacts.Remove(other) && playerContacts.Count == 0)
+            SaveManager.Instance.ExitCheckpoint(this);
     }
 
-    private void ProcessTrigger(Collider2D other)
+    private void OnDisable()
     {
-        bool isPlayer = other.CompareTag("Player") || (other.attachedRigidbody != null && other.attachedRigidbody.CompareTag("Player"));
-        if (!isPlayer)
-        {
-            return;
-        }
+        if (playerContacts.Count != 0)
+            SaveManager.CancelCheckpointVisit(this);
+        playerContacts.Clear();
+    }
 
-        if (oneTimeUse && _hasTriggered)
+    internal void SuppressSpawnContacts(Collider2D[] playerColliders)
+    {
+        var trigger = GetComponent<BoxCollider2D>();
+        foreach (var collider in playerColliders)
         {
-            return;
+            if (collider.enabled && collider.gameObject.activeInHierarchy && trigger.Distance(collider).isOverlapped)
+                playerContacts.Add(collider);
         }
-
-        if (Time.time - _lastSaveTime < cooldown)
-        {
-            return;
-        }
-
-        _lastSaveTime = Time.time;
-        _hasTriggered = true;
-
-        GameObject playerObj = GameObject.FindWithTag("Player");
-        Vector3 targetPosition = Vector3.zero;
-        if (saveTriggerPosition)
-        {
-            targetPosition = transform.position;
-        }
-        else if (playerObj != null)
-        {
-            targetPosition = playerObj.transform.position;
-        }
-        else
-        {
-            targetPosition = other.transform.root.position;
-        }
-
-        if (SaveManager.Instance != null)
-        {
-            SaveManager.Instance.SaveGame(targetPosition);
-        }
-
-        if (saveSound != null && !BaseProfessors.IsAnyMinigameActive)
-        {
-            float sfxScale = (AudioController.Instance != null)
-                ? AudioController.Instance.GetEffectiveSFXVolume()
-                : 1f;
-            if (sfxScale > 0.001f && (AudioController.Instance == null || !AudioController.Instance.isSFXMuted))
-            {
-                AudioSource.PlayClipAtPoint(saveSound, transform.position, sfxScale);
-            }
-        }
-
-        Debug.Log("[SaveTrigger] Game saved at: " + targetPosition);
     }
 
     private void OnDrawGizmos()
     {
-        Gizmos.color = new Color(0f, 0.85f, 1f, 0.35f);
-        BoxCollider2D col = GetComponent<BoxCollider2D>();
-        if (col != null)
-        {
-            Vector3 center = transform.position + (Vector3)col.offset;
-            Gizmos.DrawCube(center, col.size);
-            Gizmos.color = new Color(0f, 0.85f, 1f, 0.9f);
-            Gizmos.DrawWireCube(center, col.size);
-        }
-        else
-        {
-            Gizmos.DrawWireCube(transform.position, Vector3.one);
-        }
+        var trigger = GetComponent<BoxCollider2D>();
+        if (trigger == null) return;
+
+        Gizmos.matrix = transform.localToWorldMatrix;
+        Gizmos.color = new Color(0f, 0.85f, 1f, 0.25f);
+        Gizmos.DrawCube(trigger.offset, trigger.size);
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireCube(trigger.offset, trigger.size);
+        Gizmos.matrix = Matrix4x4.identity;
+        Gizmos.DrawWireSphere(SpawnPosition, 0.2f);
     }
 }
