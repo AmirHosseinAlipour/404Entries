@@ -32,7 +32,7 @@ public class GameManager : MonoBehaviour
             PlatformHelper.SetForceShowJoystick(true);
         }
 
-        LocalizationManager.SetLanguage(gameLanguage);
+        gameLanguage = LocalizationManager.CurrentLanguage;
 
         DeactiveTriggerTaskTriggers();
         
@@ -65,7 +65,6 @@ public class GameManager : MonoBehaviour
         if (Application.isPlaying)
         {
             PlatformHelper.SetForceShowJoystick(forceShowJoystick);
-            LocalizationManager.SetLanguage(gameLanguage);
         }
     }
 
@@ -77,7 +76,7 @@ public class GameManager : MonoBehaviour
             {
                 if (TaskManager.Instance != null)
                 {
-                    TaskManager.Instance.CompleteTask(currentTaskIndex);   
+                    TaskManager.Instance.CompleteArrivalTask(currentTaskIndex);
                 }
             }
         }
@@ -86,16 +85,18 @@ public class GameManager : MonoBehaviour
     private void OnTriggerExit2D(Collider2D other)
     {
         if (other.CompareTag("Player"))
-        {
-            DeactiveTriggerTaskTriggers();
-            if (taskTriggers != null && currentTaskIndex >= 0 && currentTaskIndex < taskTriggers.Count && taskTriggers[currentTaskIndex] != null)
-            {
-                Collider2D col = taskTriggers[currentTaskIndex].GetComponent<Collider2D>();
-                if (col != null) col.isTrigger = true;
-                Target target = taskTriggers[currentTaskIndex].GetComponent<Target>();
-                if (target != null) target.EnableTarget();
-            }
-        }
+            RefreshTaskTriggers();
+    }
+
+    internal void RefreshTaskTriggers()
+    {
+        DeactiveTriggerTaskTriggers();
+        if (taskTriggers == null || currentTaskIndex < 0 || currentTaskIndex >= taskTriggers.Count ||
+            taskTriggers[currentTaskIndex] == null) return;
+
+        var trigger = taskTriggers[currentTaskIndex];
+        if (trigger.TryGetComponent<Collider2D>(out var collider)) collider.isTrigger = true;
+        if (trigger.TryGetComponent<Target>(out var target)) target.EnableTarget();
     }
 
     private void DeactiveTriggerTaskTriggers()

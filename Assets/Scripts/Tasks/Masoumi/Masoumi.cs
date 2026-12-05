@@ -334,7 +334,7 @@ public class Masoumi : BaseProfessors
             }
             else
             {
-                textLevels.text = texts[_currentLevel];
+                textLevels.text = FarsiTypewriter.LocalizeForDisplay(texts[_currentLevel], textLevels);
             }
         }
 
@@ -362,7 +362,7 @@ public class Masoumi : BaseProfessors
                     }
                     else
                     {
-                        optTxt.text = textOptions[_currentLevel].items[i];
+                        optTxt.text = FarsiTypewriter.LocalizeForDisplay(textOptions[_currentLevel].items[i], optTxt);
                     }
                 }
             }
@@ -396,7 +396,7 @@ public class Masoumi : BaseProfessors
     {
         base.ApplyModernVisualStyles();
 
-        Sprite cardPanel = Resources.Load<Sprite>("UI/dialogue_card_panel");
+        Sprite cardPanel = DialoguePaper.Background;
         Sprite btnNormal = Resources.Load<Sprite>("UI/dialogue_button_normal");
         Sprite btnHover = Resources.Load<Sprite>("UI/dialogue_button_hover");
         Sprite btnPressed = Resources.Load<Sprite>("UI/dialogue_button_pressed");

@@ -833,7 +833,9 @@ TextureImporter:
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
+  spriteTessellationMethod: 0
   spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
   textureType: 8
   textureShape: 1
   singleChannelComponent: 0
@@ -880,16 +882,26 @@ TextureImporter:
       name: Interiors_free_16x16_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 1357
-        width: 44
-        height: 56
+        x: 3
+        y: 1358
+        width: 42
+        height: 54
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
-      physicsShape: []
+      physicsShape:
+      - - {x: 20, y: 26}
+        - {x: -8, y: 26}
+        - {x: -8, y: 23}
+        - {x: -20, y: 23}
+        - {x: -20, y: -18}
+        - {x: 20, y: -19}
+      - - {x: -7, y: -8}
+        - {x: -7, y: 4}
+        - {x: 7, y: 4}
+        - {x: 7, y: -8}
       tessellationDetail: 0
       bones: []
       spriteID: 864e5483285445620800000000000000
@@ -998,16 +1010,26 @@ TextureImporter:
       name: Interiors_free_16x16_5
       rect:
         serializedVersion: 2
-        x: 162
-        y: 1357
-        width: 44
-        height: 56
+        x: 163
+        y: 1358
+        width: 42
+        height: 54
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
-      physicsShape: []
+      physicsShape:
+      - - {x: 20, y: 26}
+        - {x: -19, y: 26}
+        - {x: -20, y: 24}
+        - {x: -20, y: -17}
+        - {x: -18, y: -19}
+        - {x: 20, y: -19}
+      - - {x: -7, y: -8}
+        - {x: -7, y: 4}
+        - {x: 7, y: 4}
+        - {x: 7, y: -8}
       tessellationDetail: 0
       bones: []
       spriteID: 308202331239bf880800000000000000
@@ -1083,28 +1105,6 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Interiors_free_16x16_9
-      rect:
-        serializedVersion: 2
-        x: 176
-        y: 1360
-        width: 16
-        height: 16
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: daf7aa8f1cfb7eb20800000000000000
-      internalID: 3163708103072579501
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
       name: Interiors_free_16x16_10
       rect:
         serializedVersion: 2
@@ -1156,10 +1156,10 @@ TextureImporter:
       name: Interiors_free_16x16_12
       rect:
         serializedVersion: 2
-        x: 2
-        y: 1277
-        width: 44
-        height: 56
+        x: 4
+        y: 1287
+        width: 40
+        height: 44
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}

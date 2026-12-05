@@ -37,6 +37,8 @@ public class InputReader : MonoBehaviour
     private void Update()
     {
         CheckPause();
+        if (Time.timeScale <= 0f) return;
+
         CheckTasks();
         CheckInteract();
         CheckSubmit();
@@ -101,6 +103,8 @@ public class InputReader : MonoBehaviour
 
     public static bool IsAnyClickDown()
     {
+        if (Time.timeScale <= 0f) return false;
+
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             return true;
         if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame)

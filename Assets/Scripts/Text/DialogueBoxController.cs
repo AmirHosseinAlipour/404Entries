@@ -36,10 +36,12 @@ public class DialogueBoxController : MonoBehaviour
 
         if (dialoguePanel != null)
         {
+            if (dialoguePanel.TryGetComponent(out Image panel) && DialoguePaper.Background != null)
+                panel.sprite = DialoguePaper.Background;
             dialoguePanel.gameObject.SetActive(false);
         }
 
-        if (dialogueText != null)
+        if (dialogueText != null && !DialoguePaper.UsePaperInk(dialogueText))
         {
             dialogueText.color = Color.white;
             Shadow s = dialogueText.GetComponent<Shadow>();

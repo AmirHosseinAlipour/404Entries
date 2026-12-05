@@ -31,6 +31,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
     private int _baseFontSize = -1;
     
     private Text _textUI;
+    private bool _renderRightToLeft;
     private string _rawOriginalText = "";
     private string _fixedText = "";
     public int len;
@@ -119,6 +120,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
     private void OnEnable()
     {
         EnsureTextCaptured();
+        DialoguePaper.UsePaperInk(_textUI);
         LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
         if (!typeWriterEffect)
         {
@@ -244,6 +246,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         _rawOriginalText = rawText;
 
         string targetText = LocalizationManager.Translate(rawText);
+        _renderRightToLeft = UsesRightToLeft(targetText);
 
         if (_textUI != null)
         {
@@ -257,7 +260,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
             }
         }
 
-        if (LocalizationManager.IsRTL)
+        if (_renderRightToLeft)
         {
             PrepareRtlFixedText(targetText);
         }
@@ -425,6 +428,24 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         }
     }
 
+    public static bool UsesRightToLeft(string text)
+    {
+        if (LocalizationManager.IsRTL) return true;
+        foreach (char character in text)
+        {
+            if (character >= '\u0600' && character <= '\u08FF' && char.IsLetter(character))
+                return true;
+        }
+
+        return false;
+    }
+
+    public static string LocalizeForDisplay(string rawText, Text textUI)
+    {
+        string translated = LocalizationManager.Translate(rawText);
+        return UsesRightToLeft(translated) ? FixRTL(translated, textUI) : translated;
+    }
+
     public static string FixRTL(string rawText, Text textUI)
     {
         if (string.IsNullOrEmpty(rawText)) return "";
@@ -581,7 +602,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         if (textUI == null || textUI.font == null || string.IsNullOrEmpty(rawText)) return 0f;
         try
         {
-            string textToMeasure = LocalizationManager.IsRTL ? ArabicFixer.Fix(rawText, true, true) : rawText;
+            string textToMeasure = UsesRightToLeft(rawText) ? ArabicFixer.Fix(rawText, true, true) : rawText;
             TextGenerationSettings settings = textUI.GetGenerationSettings(Vector2.zero);
             float ppu = textUI.pixelsPerUnit > 0.001f ? textUI.pixelsPerUnit : 1f;
             float measured = textUI.cachedTextGeneratorForLayout.GetPreferredWidth(textToMeasure, settings) / ppu;
@@ -674,7 +695,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         bool isCenter = centerAlign || isButton;
         bool isMiddle = middleAlign || isButton;
 
-        if (LocalizationManager.IsRTL)
+        if (_renderRightToLeft)
         {
             if (isMiddle)
                 _textUI.alignment = isCenter ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
@@ -701,7 +722,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
 
     private void Update()
     {
-        if (!allowClickToSkip) return;
+        if (!allowClickToSkip || Time.timeScale <= 0f) return;
         if (GetComponentInParent<Button>() != null) return;
         if (CompareTag("CurrentTaskButton") || gameObject.name == "CurrentTaskText") return;
         if (Time.frameCount <= _startFrame) return;
@@ -834,7 +855,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
 
         string[] lines = _fixedText.Split('\n');
 
-        if (LocalizationManager.IsRTL)
+        if (_renderRightToLeft)
         {
             for (int lineIndex = 0; lineIndex < lines.Length; lineIndex++)
             {

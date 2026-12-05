@@ -368,7 +368,7 @@ public class BaseProfessors : MonoBehaviour
         Transform taskCanvas = transform.Find("Task_Canvas");
         if (taskCanvas != null)
         {
-            Transform innerBg = taskCanvas.Find("Background_Panel");
+            Transform innerBg = taskCanvas.Find("Safe Area/Background_Panel") ?? taskCanvas.Find("Background_Panel");
             if (innerBg != null) innerBg.gameObject.SetActive(false);
         }
     }
@@ -619,10 +619,10 @@ public class BaseProfessors : MonoBehaviour
 
     public virtual void ApplyModernVisualStyles()
     {
-        Sprite cardPanel = Resources.Load<Sprite>("UI/dialogue_card_panel");
-        Sprite btnNormal = Resources.Load<Sprite>("UI/dialogue_button_normal");
-        Sprite btnHover = Resources.Load<Sprite>("UI/dialogue_button_hover");
-        Sprite btnPressed = Resources.Load<Sprite>("UI/dialogue_button_pressed");
+        Sprite cardPanel = Resources.Load<Sprite>("UI/professor_prompt_panel");
+        Sprite btnNormal = Resources.Load<Sprite>("UI/professor_choice_normal");
+        Sprite btnHover = Resources.Load<Sprite>("UI/professor_choice_hover");
+        Sprite btnPressed = Resources.Load<Sprite>("UI/professor_choice_pressed");
 
         // 1. Style StartPanel (the outer Background_Panel dialog card)
         if (StartPanel != null)
@@ -830,7 +830,7 @@ public class BaseProfessors : MonoBehaviour
 
     public static void StyleText(Text txt)
     {
-        if (txt == null) return;
+        if (txt == null || DialoguePaper.UsePaperInk(txt)) return;
         txt.color = Color.white;
         Shadow shadow = txt.GetComponent<Shadow>();
         if (shadow == null)

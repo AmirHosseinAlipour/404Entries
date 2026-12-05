@@ -1,5 +1,6 @@
 using UnityEngine;
-using UnityEngine.UI;
+using System;
+using System.Collections.Generic;
 using System.Collections;
 
 public class ButtonTransition : MonoBehaviour
@@ -20,6 +21,19 @@ public class ButtonTransition : MonoBehaviour
 
     private float screenWidth;
 
+    internal void InsertAfter(RectTransform existing, RectTransform added)
+    {
+        int index = Array.IndexOf(buttons, existing);
+        if (index < 0 || index >= moveDistanceMultiplier.Length) return;
+
+        var orderedButtons = new List<RectTransform>(buttons);
+        var distances = new List<float>(moveDistanceMultiplier);
+        orderedButtons.Insert(index + 1, added);
+        distances.Insert(index + 1, moveDistanceMultiplier[index]);
+        buttons = orderedButtons.ToArray();
+        moveDistanceMultiplier = distances.ToArray();
+    }
+
     private void Start()
     {
         if (canvasRect == null)
@@ -30,7 +44,8 @@ public class ButtonTransition : MonoBehaviour
 
         foreach (var b in buttons)
         {
-            b.anchoredPosition += new Vector2(initialSpace, 0f);
+            if (b.gameObject.activeSelf)
+                b.anchoredPosition += new Vector2(initialSpace, 0f);
         }
 
         screenWidth = canvasRect.rect.width;
@@ -42,6 +57,7 @@ public class ButtonTransition : MonoBehaviour
     {
         for (int i = 0; i < buttons.Length; i++)
         {
+            if (!buttons[i].gameObject.activeSelf) continue;
             if (i < moveDistanceMultiplier.Length)
             {
                 float pixelDistance = moveDistanceMultiplier[i] * screenWidth + initialSpace;
@@ -58,17 +74,18 @@ public class ButtonTransition : MonoBehaviour
 
     private IEnumerator MoveButton(RectTransform button, float distanceInPixels, float duration)
     {
-        Vector3 startPos = button.anchoredPosition;
-        Vector3 endPos = startPos + Vector3.left * distanceInPixels;
+        float startX = button.anchoredPosition.x;
+        float endX = startX - distanceInPixels;
         float t = 0f;
 
         while (t < 1f)
         {
             t += Time.deltaTime / duration;
-            button.anchoredPosition = Vector3.Lerp(startPos, endPos, Mathf.SmoothStep(0f, 1f, t));
+            float x = Mathf.Lerp(startX, endX, Mathf.SmoothStep(0f, 1f, t));
+            button.anchoredPosition = new Vector2(x, button.anchoredPosition.y);
             yield return null;
         }
 
-        button.anchoredPosition = endPos;
+        button.anchoredPosition = new Vector2(endX, button.anchoredPosition.y);
     }
 }
