@@ -210,6 +210,7 @@ public class LocalizationManager : MonoBehaviour
         Add("بازی ذخیره شد", "Game Saved");
         Add("بارگذاری", "Load");
         Add("منوی اصلی", "Main Menu");
+        Add("بازگشت به منوی اصلی", "Return to Main Menu");
         Add("بازی جدید ذخیرهٔ قبلی را پاک می‌کند. ادامه می‌دهید؟", "Starting a new game deletes your old save. Continue?");
         Add("پیشرفت ذخیره‌نشده از دست می‌رود. آخرین ذخیره بارگذاری شود؟", "Unsaved progress will be lost. Load the last save?");
         Add("پیشرفت ذخیره‌نشده از دست می‌رود. به منوی اصلی برگردیم؟", "Unsaved progress will be lost. Return to the main menu?");
