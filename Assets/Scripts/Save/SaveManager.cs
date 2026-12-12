@@ -329,6 +329,8 @@ public class SaveManager : MonoBehaviour
                 player.transform.position = checkpoint.SpawnPosition;
         }
 
+        EnsureMinimapReady(player);
+
         Physics2D.SyncTransforms();
         var colliders = player.GetComponentsInChildren<Collider2D>();
         foreach (var trigger in FindObjectsByType<SaveTrigger>())
@@ -337,6 +339,54 @@ public class SaveManager : MonoBehaviour
 
         hasUnsavedProgress = false;
         ready = true;
+    }
+
+    private static void EnsureMinimapReady(GameObject player)
+    {
+        if (CameraMaskSwitcher.Instance != null)
+        {
+            CameraMaskSwitcher.Instance.roomVcam = null;
+            if (CameraMaskSwitcher.Instance.mainCamera != null && CameraMaskSwitcher.Instance.normalMask != 0)
+            {
+                CameraMaskSwitcher.Instance.mainCamera.cullingMask = CameraMaskSwitcher.Instance.normalMask;
+            }
+        }
+
+        if (player != null)
+        {
+            Camera[] playerCameras = player.GetComponentsInChildren<Camera>(true);
+            for (int i = 0; i < playerCameras.Length; i++)
+            {
+                Camera cam = playerCameras[i];
+                if (cam != null && cam.name.Contains("MiniMap"))
+                {
+                    cam.gameObject.SetActive(true);
+                    cam.enabled = true;
+                    cam.transform.localPosition = Vector3.zero;
+                    cam.transform.localRotation = Quaternion.identity;
+                }
+            }
+        }
+
+        GameObject minimap = GameObject.Find("MiniMapCanvas") ?? GameObject.Find("MiniMap_Canvas") ?? GameObject.Find("MiniMap");
+        if (minimap == null)
+        {
+            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);
+            for (int i = 0; i < canvases.Length; i++)
+            {
+                if (canvases[i] != null && (canvases[i].name == "MiniMapCanvas" || canvases[i].name == "MiniMap_Canvas"))
+                {
+                    minimap = canvases[i].gameObject;
+                    break;
+                }
+            }
+        }
+
+        if (minimap != null)
+        {
+            minimap.SetActive(true);
+            UIUtils.SetAlpha(minimap, 1f);
+        }
     }
 
     private static SaveTrigger FindCheckpoint(string id)

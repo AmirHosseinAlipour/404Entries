@@ -39,6 +39,27 @@ public class MinimapIndicator2D : MonoBehaviour
         if (elevatorPinSprite == null) elevatorPinSprite = elevatorSprite;
         if (targetEdgeSprite == null) targetEdgeSprite = targetSprite;
         if (elevatorEdgeSprite == null) elevatorEdgeSprite = elevatorSprite;
+        HideLegacyFloorIndicators();
+    }
+
+    private static void HideLegacyFloorIndicators()
+    {
+        int minimapLayer = LayerMask.NameToLayer("MiniMap");
+        if (minimapLayer < 0) return;
+
+        SpriteRenderer[] renderers = Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            SpriteRenderer sr = renderers[i];
+            if (sr == null) continue;
+            GameObject go = sr.gameObject;
+            if (go.layer == minimapLayer &&
+                string.Equals(go.name, "Indicator", System.StringComparison.Ordinal) &&
+                sr.color.r > 0.8f && sr.color.g < 0.2f && sr.color.b < 0.2f)
+            {
+                go.SetActive(false);
+            }
+        }
     }
 
     private void OnDestroy()

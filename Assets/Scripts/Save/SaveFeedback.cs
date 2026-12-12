@@ -137,11 +137,11 @@ public class SaveFeedback : MonoBehaviour
             AddImage(modal, new Color32(15, 11, 18, 200), true);
 
             var card = NewRect("Confirmation Card", modal);
-            Place(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(740, 284));
+            Place(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1100, 260));
             AddImage(card, new Color32(43, 35, 44, 255), true);
 
             var label = NewRect("Prompt", card);
-            Stretch(label, new Vector2(48, 102), new Vector2(-48, -22));
+            Stretch(label, new Vector2(40, 102), new Vector2(-40, -22));
             prompt = AddText(label, 33);
 
             yes = DialogButton(card, "Yes", new Vector2(-146, 52), () => CloseConfirmation(true), out yesLabel);
@@ -187,6 +187,7 @@ public class SaveFeedback : MonoBehaviour
         if (toastLabel != null) SetLabel(toastLabel, toastMessage);
         if (prompt == null) return;
         SetLabel(prompt, promptMessage);
+        FitSingleLine(prompt, 33, 18, 1020f);
         SetLabel(yesLabel, "بله");
         SetLabel(noLabel, "خیر");
     }
@@ -268,6 +269,35 @@ public class SaveFeedback : MonoBehaviour
         if (text == null) return;
         string translated = LocalizationManager.Translate(raw);
         text.text = LocalizationManager.IsRTL ? ArabicFixer.Fix(translated, true, true) : translated;
+    }
+
+    private static void FitSingleLine(Text text, int maxFontSize, int minFontSize, float fallbackWidth)
+    {
+        if (text == null || string.IsNullOrEmpty(text.text) || text.font == null) return;
+
+        text.resizeTextForBestFit = false;
+        float availableWidth = text.rectTransform.rect.width > 20f
+            ? text.rectTransform.rect.width
+            : fallbackWidth;
+        float availableHeight = text.rectTransform.rect.height > 10f
+            ? text.rectTransform.rect.height
+            : 120f;
+
+        TextGenerationSettings settings = text.GetGenerationSettings(new Vector2(availableWidth, availableHeight));
+        settings.resizeTextForBestFit = false;
+        settings.scaleFactor = 1f;
+
+        int chosenSize = maxFontSize;
+        while (chosenSize > minFontSize)
+        {
+            settings.fontSize = chosenSize;
+            float preferredWidth = text.cachedTextGeneratorForLayout.GetPreferredWidth(text.text, settings);
+            if (preferredWidth <= availableWidth - 16f)
+                break;
+            chosenSize--;
+        }
+
+        text.fontSize = chosenSize;
     }
 
     private static RectTransform NewRect(string name, Transform parent)

@@ -77,9 +77,74 @@ public class Safaei : BaseProfessors
     protected override void Start()
     {
         base.Start();
+        DisableConflictingAcceptSwitchWindows();
         musicChange = GetComponent<MusicChange>();
         HideMinigameUI();
         ApplyModernVisualStyles();
+    }
+
+    private void DisableConflictingAcceptSwitchWindows()
+    {
+        if (acceptRect == null) return;
+        Button[] btns = acceptRect.GetComponentsInChildren<Button>(true);
+        for (int i = 0; i < btns.Length; i++)
+        {
+            if (btns[i] == null) continue;
+            SwitchWindow sw = btns[i].GetComponent<SwitchWindow>();
+            if (sw == null) continue;
+
+            string btnName = btns[i].gameObject.name.ToLower();
+            bool isYesButton = btnName.Contains("1") || btnName.Contains("yes") || btnName.Contains("accept") ||
+                               (textPanel != null && sw.windowToShow == textPanel);
+            if (isYesButton)
+            {
+                // Strip SwitchWindow from the Yes button so it does not add a fading nested Canvas
+                // over TextPanel or intercept Space/Enter with ExitMission().
+                sw.windowToShow = null;
+                sw.dialogueWindowToShow = null;
+                sw.windowToHide = null;
+                sw.enabled = false;
+                Destroy(sw);
+            }
+        }
+    }
+
+    private void RemoveDynamicFontResizerFromDialogue()
+    {
+        if (typewriter != null)
+        {
+            var dfr = typewriter.GetComponent<DynamicFontResizer>();
+            if (dfr != null)
+            {
+                dfr.enabled = false;
+                DestroyImmediate(dfr);
+            }
+        }
+        if (dialogueText != null)
+        {
+            var textDfr = dialogueText.GetComponent<DynamicFontResizer>();
+            if (textDfr != null)
+            {
+                textDfr.enabled = false;
+                DestroyImmediate(textDfr);
+            }
+        }
+    }
+
+    private static void ResetPanelVisibility(RectTransform panel)
+    {
+        if (panel == null) return;
+        panel.gameObject.SetActive(true);
+        panel.localScale = Vector3.one;
+        UIUtils.SetAlpha(panel.gameObject, 1f);
+
+        CanvasGroup cg = panel.GetComponent<CanvasGroup>();
+        if (cg != null)
+        {
+            cg.alpha = 1f;
+            cg.interactable = true;
+            cg.blocksRaycasts = true;
+        }
     }
 
     public override void HideMinigameUI()
@@ -107,14 +172,17 @@ public class Safaei : BaseProfessors
 
     public void StartGame()
     {
+        if (isMinigameActive) return;
+
+        DisableConflictingAcceptSwitchWindows();
+
         StartMinigame();
         currentPhase = 0;
         isProcessingAnswer = false;
 
         if (StartPanel != null)
         {
-            StartPanel.gameObject.SetActive(true);
-            UIUtils.SetAlpha(StartPanel.gameObject, 1f);
+            ResetPanelVisibility(StartPanel);
         }
 
         if (acceptRect != null)
@@ -124,8 +192,7 @@ public class Safaei : BaseProfessors
 
         if (textPanel != null)
         {
-            textPanel.gameObject.SetActive(true);
-            UIUtils.SetAlpha(textPanel.gameObject, 1f);
+            ResetPanelVisibility(textPanel);
         }
 
         if (ButtonCanvas != null)
@@ -163,8 +230,23 @@ public class Safaei : BaseProfessors
 
         if (textPanel != null)
         {
-            textPanel.gameObject.SetActive(true);
-            UIUtils.SetAlpha(textPanel.gameObject, 1f);
+            ResetPanelVisibility(textPanel);
+        }
+
+        if (dialogueText != null)
+        {
+            dialogueText.gameObject.SetActive(true);
+            UIUtils.SetAlpha(dialogueText.gameObject, 1f);
+        }
+
+        // FarsiTypewriter handles wrapping and height fitting; DynamicFontResizer only checks
+        // width (on partial/empty text during typing) and forces fontSize up until Truncate clips.
+        RemoveDynamicFontResizerFromDialogue();
+
+        if (textPanel != null)
+        {
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(textPanel);
         }
 
         if (typewriter != null)
@@ -172,11 +254,6 @@ public class Safaei : BaseProfessors
             typewriter.OnTypingFinished -= OnLectureFinished;
             typewriter.OnTypingFinished += OnLectureFinished;
             typewriter.SetText(phaseTexts[currentPhase]);
-            var dfr = typewriter.GetComponent<DynamicFontResizer>();
-            if (dfr != null)
-            {
-                dfr.AdjustFontSize();
-            }
             if (!typewriter.typeWriterEffect)
             {
                 OnLectureFinished();
@@ -411,18 +488,35 @@ public class Safaei : BaseProfessors
         Sprite btnHover = Resources.Load<Sprite>("UI/professor_choice_hover");
         Sprite btnPressed = Resources.Load<Sprite>("UI/professor_choice_pressed");
 
-        if (textPanel != null && cardPanel != null)
+        RemoveDynamicFontResizerFromDialogue();
+
+        if (textPanel != null)
         {
+            MonoBehaviour[] monos = textPanel.GetComponents<MonoBehaviour>();
+            for (int m = 0; m < monos.Length; m++)
+            {
+                if (monos[m] != null && monos[m].GetType().Name.Contains("RoundedCorners"))
+                {
+                    monos[m].enabled = false;
+                }
+            }
+
             Image panelImg = textPanel.GetComponent<Image>();
             if (panelImg != null)
             {
-                panelImg.sprite = cardPanel;
-                panelImg.type = Image.Type.Sliced;
-                panelImg.color = Color.white;
+                // Prototype scene overrides TextPanel to RoundedCorners material while ImageWithRoundedCorners
+                // is disabled; clear it so the 9-sliced cream paper card renders cleanly behind paper ink.
+                panelImg.material = null;
+                if (cardPanel != null)
+                {
+                    panelImg.sprite = cardPanel;
+                    panelImg.type = Image.Type.Sliced;
+                    panelImg.color = Color.white;
+                }
             }
         }
 
-        if (dialogueText != null && !DialoguePaper.UsePaperInk(dialogueText))
+        if (dialogueText != null && (cardPanel == null || !DialoguePaper.UsePaperInk(dialogueText)))
         {
             dialogueText.color = Color.white;
             Shadow shadow = dialogueText.GetComponent<Shadow>();

@@ -8,11 +8,52 @@ public class SaveTrigger : MonoBehaviour
     [SerializeField] private bool isDefaultCheckpoint;
     [SerializeField] private Transform spawnPoint;
 
+    private const float MiniMapCameraDistance = 5.311005f;
     private readonly HashSet<Collider2D> playerContacts = new();
+    private float? cachedGameplaySpawnZ;
 
     public string CheckpointId => checkpointId;
     public bool IsDefaultCheckpoint => isDefaultCheckpoint;
-    public Vector3 SpawnPosition => spawnPoint != null ? spawnPoint.position : transform.position;
+
+    public Vector3 SpawnPosition
+    {
+        get
+        {
+            Vector3 pos = spawnPoint != null ? spawnPoint.position : transform.position;
+            pos.z = Application.isPlaying
+                ? ResolveGameplaySpawnZ(pos.z)
+                : (transform.parent != null ? transform.parent.position.z : pos.z);
+            return pos;
+        }
+    }
+
+    private float ResolveGameplaySpawnZ(float fallbackZ)
+    {
+        if (cachedGameplaySpawnZ.HasValue)
+        {
+            return cachedGameplaySpawnZ.Value;
+        }
+
+        // Checkpoints live at the Grid/tilemap Z (+1 on SpawnPoint), whereas MiniMapCamera is a child
+        // of Player looking along +Z and must stay behind the floor's WallMiniMap at the floor base Z.
+        Transform root = transform.root;
+        int minimapLayer = LayerMask.NameToLayer("MiniMap");
+        Transform[] children = root.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+        {
+            Transform t = children[i];
+            if (t == null) continue;
+            if ((minimapLayer >= 0 && t.gameObject.layer == minimapLayer && t.name == "WallMiniMap") ||
+                t.name == "WallMiniMap")
+            {
+                cachedGameplaySpawnZ = t.position.z - MiniMapCameraDistance;
+                return cachedGameplaySpawnZ.Value;
+            }
+        }
+
+        cachedGameplaySpawnZ = transform.parent != null ? transform.parent.position.z : fallbackZ;
+        return cachedGameplaySpawnZ.Value;
+    }
 
     private void Reset()
     {
