@@ -12,8 +12,16 @@ public class ElevatorUI : MonoBehaviour
     public Button[] floorButtons;
     public int currentFloor = 1;
     public RectTransform buttonsPanel;
-    public ElevatorUI AnotherInstace; 
+    public ElevatorUI AnotherInstace;
+
+    [Header("Easter Egg (Front Elevator Only)")]
+    public string secretCode = "1004";
+    public string wrongCodeMessage = "اشتباه زدی";
+    [TextArea(2, 5)] public string passcodeBottomText = "متن تست";
+    [TextArea(3, 8)] public string rewardPanelText = "متن تست";
+
     private MusicChange musicChange;
+    private ElevatorSecretEasterEgg _secretEasterEgg;
     private void Start()
     {
         for (int i = 0; i < floorButtons.Length; i++)
@@ -27,12 +35,31 @@ public class ElevatorUI : MonoBehaviour
         musicChange = GetComponent<MusicChange>();
         SyncCurrentFloorWithPlayerPosition();
         UpdateFloorButtonsHighlight();
+        InitializeFrontElevatorEasterEgg();
     }
 
     private void OnEnable()
     {
         SyncCurrentFloorWithPlayerPosition();
         UpdateFloorButtonsHighlight();
+        _secretEasterEgg?.ForceClosePanels();
+    }
+
+    private void OnDisable()
+    {
+        _secretEasterEgg?.ForceClosePanels();
+    }
+
+    private void InitializeFrontElevatorEasterEgg()
+    {
+        if (!ElevatorSecretEasterEgg.IsFrontElevator(this))
+            return;
+
+        if (_secretEasterEgg == null)
+            _secretEasterEgg = GetComponent<ElevatorSecretEasterEgg>() ?? gameObject.AddComponent<ElevatorSecretEasterEgg>();
+
+        Font uiFont = messageText != null ? messageText.font : null;
+        _secretEasterEgg.Initialize(this, buttonsPanel, floorButtons, uiFont);
     }
 
     private void Update()
@@ -54,6 +81,11 @@ public class ElevatorUI : MonoBehaviour
 
         if (cancel && gameObject.activeInHierarchy)
         {
+            if (_secretEasterEgg != null && _secretEasterEgg.IsAnyPanelOpen)
+            {
+                _secretEasterEgg.HandleBackButton();
+                return;
+            }
             OnFloorButtonPressed(currentFloor);
         }
     }
