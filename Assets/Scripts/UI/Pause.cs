@@ -1,15 +1,19 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using ArabicSupport;
 
 public class Pause : MonoBehaviour
 {
     public RectTransform pausePanel;
+    [SerializeField] private Sprite languageButtonSprite;
     private RectTransform backdrop;
     private GameObject previousSelection;
     private Button resume;
     private Button loadButton;
     private Button mainMenuButton;
+    private Button languageButton;
+    private Text languageLabel;
     private RectTransform resumeButton;
     private Vector2 resumePosition;
     private bool isPaused = false;
@@ -18,11 +22,13 @@ public class Pause : MonoBehaviour
     private void OnEnable()
     {
         InputReader.OnPausePressed += TogglePause;
+        LocalizationManager.OnLanguageChanged += RefreshLanguage;
     }
 
     private void OnDisable()
     {
         InputReader.OnPausePressed -= TogglePause;
+        LocalizationManager.OnLanguageChanged -= RefreshLanguage;
     }
 
     private void Start()
@@ -57,6 +63,7 @@ public class Pause : MonoBehaviour
                 resumePosition = resumeButton.anchoredPosition;
                 loadButton = SaveFeedback.CloneMenuButton(resume, "Load", "بارگذاری", LoadGame);
                 mainMenuButton = SaveFeedback.CloneMenuButton(resume, "Main Menu", "منوی اصلی", LeaveGame);
+                CreateLanguageButton();
             }
 
             var img = pausePanel.GetComponent<Image>();
@@ -65,6 +72,39 @@ public class Pause : MonoBehaviour
                 img.enabled = false;
             }
         }
+    }
+
+    private void CreateLanguageButton()
+    {
+        var control = new GameObject("Language", typeof(RectTransform), typeof(Image), typeof(Button));
+        control.layer = pausePanel.gameObject.layer;
+        var rect = (RectTransform)control.transform;
+        rect.SetParent(pausePanel, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+        rect.anchoredPosition = new Vector2(-56, -40);
+        rect.sizeDelta = new Vector2(112, 112);
+
+        var image = control.GetComponent<Image>();
+        image.sprite = languageButtonSprite != null ? languageButtonSprite : resume.image.sprite;
+        image.preserveAspect = languageButtonSprite != null;
+        languageButton = control.GetComponent<Button>();
+        languageButton.targetGraphic = image;
+        languageButton.onClick.AddListener(LocalizationManager.ToggleLanguage);
+
+        var label = new GameObject("Label", typeof(RectTransform), typeof(Text));
+        label.layer = control.layer;
+        var labelRect = (RectTransform)label.transform;
+        labelRect.SetParent(rect, false);
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = new Vector2(1, languageButtonSprite != null ? 0.4f : 1f);
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+        languageLabel = label.GetComponent<Text>();
+        languageLabel.font = resume.GetComponentInChildren<Text>(true).font;
+        languageLabel.fontSize = 23;
+        languageLabel.alignment = TextAnchor.MiddleCenter;
+        languageLabel.color = new Color32(68, 39, 38, 255);
+        languageLabel.raycastTarget = false;
     }
 
     public void TogglePause()
@@ -99,6 +139,7 @@ public class Pause : MonoBehaviour
             pausePanel.GetComponent<CanvasGroup>().interactable = true;
         }
         RefreshSaveOptions();
+        RefreshLanguage(LocalizationManager.CurrentLanguage);
         if (EventSystem.current != null)
         {
             previousSelection = EventSystem.current.currentSelectedGameObject;
@@ -112,17 +153,25 @@ public class Pause : MonoBehaviour
         if (loadButton == null) return;
 
         bool valid = SaveManager.Instance.HasValidSave;
-        loadButton.gameObject.SetActive(valid);
-        SaveFeedback.SetMenuButtonLabel(loadButton, "بارگذاری");
-        SaveFeedback.SetMenuButtonLabel(mainMenuButton, "منوی اصلی");
+        loadButton.interactable = valid;
         float spacing = resumeButton.rect.height + 24f;
-        resumeButton.anchoredPosition = resumePosition + Vector2.up * spacing * (valid ? 1f : 0.5f);
+        resumeButton.anchoredPosition = resumePosition + Vector2.up * spacing;
         ((RectTransform)loadButton.transform).anchoredPosition = resumePosition;
         ((RectTransform)mainMenuButton.transform).anchoredPosition =
-            resumePosition - Vector2.up * spacing * (valid ? 1f : 0.5f);
-        SetNavigation(resume, null, valid ? loadButton : mainMenuButton);
+            resumePosition - Vector2.up * spacing;
         SetNavigation(loadButton, resume, mainMenuButton);
         SetNavigation(mainMenuButton, valid ? loadButton : resume, null);
+        SetNavigation(resume, languageButton, valid ? loadButton : mainMenuButton);
+        SetNavigation(languageButton, null, resume);
+    }
+
+    private void RefreshLanguage(GameLanguage language)
+    {
+        if (resume == null) return;
+        SaveFeedback.SetMenuButtonLabel(resume, "ادامه بازی");
+        SaveFeedback.SetMenuButtonLabel(loadButton, "بارگذاری");
+        SaveFeedback.SetMenuButtonLabel(mainMenuButton, "منوی اصلی");
+        languageLabel.text = language == GameLanguage.Persian ? "EN" : ArabicFixer.Fix("فارسی", true, true);
     }
 
     private static void SetNavigation(Button button, Button up, Button down)

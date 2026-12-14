@@ -167,7 +167,7 @@ public class SaveManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(checkpoint.CheckpointId))
         {
             Debug.LogWarning("[Save] Checkpoint has no ID. Save its scene or prefab before playing.", checkpoint);
-            Feedback.ShowMessage("ذخیرهٔ بازی ناموفق بود");
+            Feedback.ShowMessage("ذخیره بازی ناموفق بود");
             return;
         }
 
@@ -186,7 +186,7 @@ public class SaveManager : MonoBehaviour
         if (tasks == null || tasks.taskCompleted?.Length != SaveData.TaskCount)
         {
             Debug.LogError("[Save] Gameplay task count does not match the save format.");
-            Feedback.ShowMessage("ذخیرهٔ بازی ناموفق بود");
+            Feedback.ShowMessage("ذخیره بازی ناموفق بود");
             return;
         }
 
@@ -205,7 +205,7 @@ public class SaveManager : MonoBehaviour
         catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
         {
             Debug.LogWarning("[Save] Could not write save: " + ex.Message);
-            Feedback.ShowMessage("ذخیرهٔ بازی ناموفق بود");
+            Feedback.ShowMessage("ذخیره بازی ناموفق بود");
             return;
         }
 
@@ -227,7 +227,7 @@ public class SaveManager : MonoBehaviour
         if (changingScene) return false;
         if (!TryRead(SavePath, out var data))
         {
-            Feedback.ShowMessage("ذخیرهٔ معتبری پیدا نشد");
+            Feedback.ShowMessage("ذخیره معتبری پیدا نشد");
             return false;
         }
 

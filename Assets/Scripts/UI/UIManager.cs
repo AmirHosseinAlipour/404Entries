@@ -39,6 +39,7 @@ public class UIManager : MonoBehaviour
     {
         if (languageLabel != null)
             languageLabel.text = language == GameLanguage.Persian ? "EN" : ArabicFixer.Fix("فارسی", true, true);
+        SaveFeedback.SetMenuButtonLabel(button2, "طراحان");
     }
 
     private void Awake()

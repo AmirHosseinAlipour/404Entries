@@ -137,12 +137,18 @@ public class SaveFeedback : MonoBehaviour
             AddImage(modal, new Color32(15, 11, 18, 200), true);
 
             var card = NewRect("Confirmation Card", modal);
-            Place(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(740, 284));
-            AddImage(card, new Color32(43, 35, 44, 255), true);
+            Place(card, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(740, 300));
+            var paper = AddImage(card, Color.white, true);
+            paper.sprite = Resources.Load<Sprite>("UI/professor_prompt_panel");
+            paper.type = Image.Type.Sliced;
+            var shadow = card.gameObject.AddComponent<Shadow>();
+            shadow.effectDistance = new Vector2(0, -8);
+            shadow.effectColor = new Color32(44, 25, 45, 170);
 
             var label = NewRect("Prompt", card);
             Stretch(label, new Vector2(48, 102), new Vector2(-48, -22));
             prompt = AddText(label, 33);
+            prompt.color = new Color32(68, 39, 38, 255);
 
             yes = DialogButton(card, "Yes", new Vector2(-146, 52), () => CloseConfirmation(true), out yesLabel);
             DialogButton(card, "No", new Vector2(146, 52), () => CloseConfirmation(false), out noLabel);
@@ -237,15 +243,26 @@ public class SaveFeedback : MonoBehaviour
     private Button DialogButton(RectTransform card, string name, Vector2 position, UnityAction action, out Text label)
     {
         var rect = NewRect(name, card);
-        Place(rect, new Vector2(0.5f, 0), position, new Vector2(232, 66));
-        var image = AddImage(rect, new Color32(92, 63, 53, 255), true);
+        Place(rect, new Vector2(0.5f, 0), position, new Vector2(232, 76));
+        var image = AddImage(rect, Color.white, true);
+        image.sprite = Resources.Load<Sprite>("UI/professor_choice_normal");
+        image.type = Image.Type.Sliced;
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
+        var hover = Resources.Load<Sprite>("UI/professor_choice_hover");
+        button.transition = Selectable.Transition.SpriteSwap;
+        button.spriteState = new SpriteState
+        {
+            highlightedSprite = hover,
+            selectedSprite = hover,
+            pressedSprite = Resources.Load<Sprite>("UI/professor_choice_pressed")
+        };
         button.onClick.AddListener(action);
 
         var textRect = NewRect("Label", rect);
-        Stretch(textRect, Vector2.zero, Vector2.zero);
+        Stretch(textRect, Vector2.zero, new Vector2(0, -6));
         label = AddText(textRect, 30);
+        label.color = new Color32(68, 39, 38, 255);
         return button;
     }
 
