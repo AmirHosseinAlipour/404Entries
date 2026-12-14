@@ -211,13 +211,13 @@ public class LocalizationManager : MonoBehaviour
         Add("بارگذاری", "Load");
         Add("منوی اصلی", "Main Menu");
         Add("بازگشت به منوی اصلی", "Return to Main Menu");
-        Add("بازی جدید ذخیرهٔ قبلی را پاک می‌کند. ادامه می‌دهید؟", "Starting a new game deletes your old save. Continue?");
+        Add("بازی جدید ذخیره قبلی را پاک می‌کند. ادامه می‌دهید؟", "Starting a new game deletes your old save. Continue?");
         Add("پیشرفت ذخیره‌نشده از دست می‌رود. آخرین ذخیره بارگذاری شود؟", "Unsaved progress will be lost. Load the last save?");
         Add("پیشرفت ذخیره‌نشده از دست می‌رود. به منوی اصلی برگردیم؟", "Unsaved progress will be lost. Return to the main menu?");
         Add("حذف ذخیره ناموفق بود. دوباره تلاش کنیم؟", "Could not delete the save. Try again?");
         Add("حذف ذخیره ناموفق بود", "Could Not Delete Save");
-        Add("ذخیرهٔ بازی ناموفق بود", "Could Not Save Game");
-        Add("ذخیرهٔ معتبری پیدا نشد", "No Valid Save Found");
+        Add("ذخیره بازی ناموفق بود", "Could Not Save Game");
+        Add("ذخیره معتبری پیدا نشد", "No Valid Save Found");
         Add("بارگذاری بازی ناموفق بود", "Could Not Load Game");
         Add("بله", "Yes");
         Add("خیر", "No");

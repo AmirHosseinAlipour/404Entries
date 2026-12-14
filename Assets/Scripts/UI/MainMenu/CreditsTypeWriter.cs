@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,6 +11,7 @@ public class CreditsTypeWriter : MonoBehaviour
     [Header("Typewriter Settings")]
     public bool typeWriterEffect;
     public float typeCharTime = 0.035f;
+    [TextArea] public string englishText;
     
     [Header("Alignment Settings")]
     public bool centerAlign;
@@ -26,36 +26,29 @@ public class CreditsTypeWriter : MonoBehaviour
     private StringBuilder _builder = new StringBuilder();
     private float _counter;
     private bool _canReset;
+    private string _persianText;
+    private bool _isEnglish;
+    private bool _layoutPending;
 
     void Awake()
     {
         _textUI = GetComponent<Text>();
-        
         FixAndPrepareText(_textUI.text);
     }
 
-    private void Start()
+    private void OnEnable()
     {
-        if (!typeWriterEffect)
-        {
-            _textUI.text = _fixedText;
-        }
+        LocalizationManager.OnLanguageChanged += RefreshLanguage;
+        RefreshLanguage(LocalizationManager.CurrentLanguage);
     }
+
+    private void OnDisable() => LocalizationManager.OnLanguageChanged -= RefreshLanguage;
 
     public void SetText(string newRawFarsiText)
     {
         StopAllCoroutines();
-        
         FixAndPrepareText(newRawFarsiText);
-
-        if (typeWriterEffect)
-        {
-            StartTyping();
-        }
-        else
-        {
-            _textUI.text = _fixedText;
-        }
+        RefreshLanguage(LocalizationManager.CurrentLanguage);
     }
 
     private void FixAndPrepareText(string rawText)
@@ -68,6 +61,7 @@ public class CreditsTypeWriter : MonoBehaviour
         }
         
         _fixedText = string.Join("\n", lines);
+        _persianText = _fixedText;
         
         _textUI.text = "";
 
@@ -75,6 +69,40 @@ public class CreditsTypeWriter : MonoBehaviour
         
         _builder.Clear();
         _counter = 0;
+    }
+
+    private void RefreshLanguage(GameLanguage language)
+    {
+        if (_textUI == null) return;
+        _isEnglish = language == GameLanguage.English && !string.IsNullOrEmpty(englishText);
+        _fixedText = _isEnglish ? englishText : _persianText;
+        len = _fixedText.Length;
+        if (typeWriterEffect && isActiveAndEnabled && len > 0)
+        {
+            StartTyping();
+        }
+        else
+        {
+            _textUI.text = _fixedText;
+            _layoutPending = true;
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (!_layoutPending || _textUI.rectTransform.rect.width <= 0f) return;
+        var scroll = GetComponentInParent<ScrollRect>();
+        if (scroll != null && scroll.content == transform.parent)
+        {
+            Canvas.ForceUpdateCanvases();
+            float height = _textUI.preferredHeight;
+            if (height <= 0f) return;
+            scroll.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
+                height - _textUI.rectTransform.sizeDelta.y);
+            scroll.StopMovement();
+            scroll.verticalNormalizedPosition = 1f;
+        }
+        _layoutPending = false;
     }
 
 
@@ -105,9 +133,9 @@ public class CreditsTypeWriter : MonoBehaviour
         _counter = 0;
         
         if (middleAlign)
-            _textUI.alignment = centerAlign ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
+            _textUI.alignment = centerAlign ? TextAnchor.MiddleCenter : _isEnglish ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
         else
-            _textUI.alignment = centerAlign ? TextAnchor.UpperCenter : TextAnchor.UpperRight;
+            _textUI.alignment = centerAlign ? TextAnchor.UpperCenter : _isEnglish ? TextAnchor.UpperLeft : TextAnchor.UpperRight;
         
         _textUI.text = "";
 
@@ -118,11 +146,14 @@ public class CreditsTypeWriter : MonoBehaviour
             string currentLine = lines[lineIndex];
             StringBuilder lineBuilder = new StringBuilder();
 
-            for (int i = currentLine.Length - 1; i >= 0; i--)
+            for (int i = 0; i < currentLine.Length; i++)
             {
                 yield return new WaitForSeconds(typeCharTime);
                 
-                lineBuilder.Insert(0, currentLine[i]);
+                if (_isEnglish)
+                    lineBuilder.Append(currentLine[i]);
+                else
+                    lineBuilder.Insert(0, currentLine[currentLine.Length - 1 - i]);
                 
                 string typedSoFar = "";
                 for (int j = 0; j < lineIndex; j++)

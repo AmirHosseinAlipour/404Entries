@@ -12,7 +12,7 @@ public class StartGame : MonoBehaviour
 
         var saves = SaveManager.Instance;
         if (saves.HasFile)
-            saves.Confirm("بازی جدید ذخیرهٔ قبلی را پاک می‌کند. ادامه می‌دهید؟", BeginNewGame);
+            saves.Confirm("بازی جدید ذخیره قبلی را پاک می‌کند. ادامه می‌دهید؟", BeginNewGame);
         else
             BeginNewGame();
     }
