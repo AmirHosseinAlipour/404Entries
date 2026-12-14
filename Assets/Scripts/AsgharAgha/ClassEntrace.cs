@@ -22,9 +22,16 @@ public class ClassEntrance : MonoBehaviour
         {
             started = true;
             Debug.Log("🎬 Class started!");
-            musicChange.ToggleMusic();
-            musicChange.PlayThemeMusic();   
-            teacher.StartLooking();
+            if (AsgharRoomCamera.Instance != null)
+            {
+                AsgharRoomCamera.Instance.EnterRoom();
+            }
+            if (musicChange == null) musicChange = GetComponent<MusicChange>();
+            if (teacher != null) teacher.StartLooking();
+            if (musicChange != null)
+            {
+                musicChange.PlayThemeMusic();
+            }
         }
     }
 

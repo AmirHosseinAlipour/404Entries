@@ -14,13 +14,67 @@ public abstract class Racket : MonoBehaviour
     public PongManager fadeActivator;
     private int currentSpriteIndex = 0;
     protected Ball ball;
-    
+    private Vector3 _initialLocalPosition;
+    private bool _hasInitialPosition;
+
+    protected virtual void Awake()
+    {
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        _initialLocalPosition = transform.localPosition;
+        _hasInitialPosition = true;
+        ResolveBall();
+    }
+
+    protected virtual void OnEnable()
+    {
+        ResetRacket();
+    }
+
     private void Start()
     {
-        ball = GameObject.Find("Ball").GetComponent<Ball>();
+        ResolveBall();
     }
+
+    private void ResolveBall()
+    {
+        if (ball != null) return;
+        if (transform.parent != null)
+        {
+            ball = transform.parent.GetComponentInChildren<Ball>(true);
+        }
+        if (ball == null)
+        {
+            GameObject ballObj = GameObject.Find("Ball");
+            if (ballObj != null) ball = ballObj.GetComponent<Ball>();
+        }
+    }
+
+    public virtual void ResetRacket()
+    {
+        Score = 0;
+        currentSpriteIndex = 0;
+        if (scoreText != null)
+        {
+            scoreText.text = "0";
+        }
+        if (_hasInitialPosition)
+        {
+            transform.localPosition = _initialLocalPosition;
+        }
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector2.zero;
+        }
+    }
+
     void FixedUpdate()
     {
+        if (Time.timeScale == 0f || (ball != null && ball.IsMatchEnded))
+        {
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+            return;
+        }
+
         Movement();
 
         #region AnotherMovementOption
@@ -41,12 +95,17 @@ public abstract class Racket : MonoBehaviour
 
     public virtual void GetScore(){
         Score++;
-        scoreText.text = Score.ToString();
+        if (scoreText != null)
+        {
+            scoreText.text = Score.ToString();
+        }
         
     }
     public void CheckForBallSpriteChange()
     {
-        if (currentSpriteIndex < scoreMilestones.Length &&
+        ResolveBall();
+        if (ball != null && scoreMilestones != null &&
+            currentSpriteIndex < scoreMilestones.Length &&
             Score >= scoreMilestones[currentSpriteIndex])
         {
             ball.ChangeSprite(currentSpriteIndex);

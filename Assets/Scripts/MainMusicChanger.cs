@@ -7,7 +7,27 @@ public class MainMusicChanger : MonoBehaviour
     public RectTransform MusicPlayer; 
     public void ChangeMusic(int i)
     {
-        ThemeMusic.clip = soudns[i];
+        if (soudns == null || i < 0 || i >= soudns.Length || soudns[i] == null) return;
+
+        if (ThemeMusic == null)
+        {
+            GameObject themeObj = GameObject.Find("ThemeMusic");
+            if (themeObj != null) ThemeMusic = themeObj.GetComponent<AudioSource>();
+        }
+
+        MusicChange.SetSharedMainClip(soudns[i]);
+
+        if (ThemeMusic != null)
+        {
+            ThemeMusic.Stop();
+            ThemeMusic.clip = soudns[i];
+            if (AudioController.Instance != null)
+            {
+                ThemeMusic.mute = AudioController.Instance.isMusicMuted;
+                ThemeMusic.volume = AudioController.Instance.GetEffectiveMusicVolume();
+            }
+            ThemeMusic.Play();
+        }
     }
 
     public void  ToggleOpenMusic()
