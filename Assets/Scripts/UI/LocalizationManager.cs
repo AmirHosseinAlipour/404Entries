@@ -575,5 +575,66 @@ public class LocalizationManager : MonoBehaviour
         Add("اینجا فقط تا ساعت ۱۵ بازه", "The computer lab is only open until 3:00 PM.");
         Add("ای بابا اینترنت دانشگاه هم که فیلتره", "Come on, even the university Wi-Fi is heavily filtered!");
         Add("واییییی از دست نت این دانشگاه خیلی کنده.", "Ugh, this campus network is excruciatingly slow!");
+
+        // ==========================================
+        // 16. Easter Egg, Bamdad & Missing NPC Dialogues
+        // ==========================================
+        Add("حاجی عجب میمی زدن از بازیمون واقعا دمشون گرم کاش میدونستم کی این میمارو میزنه به بامداد مشکوکم واقعا فک کنم بچه رو برده پشت دانشکده یه هوایی بخوره",
+            "Man, the meme they made about our game was hilarious—huge props to them! I wish I knew who runs those memes. Honestly, I suspect Bamdad; I think he took the baby behind the faculty for some fresh air.");
+        Add("بخشید دستم بنده دارم شلم میزنم مخصوصا با این عادی نشستم بازی بلد نیست باید تمرکز کنم اگه سوالی دارین به این آیدی @M84N_9248 پیام بدین",
+            "Sorry, my hands are full playing Shelem—especially sitting with this guy who doesn't know how to play, I really need to focus! If you have any questions, message @M84N_9248.");
+        Add("خیلی دوست دارم بدونم تو طبقه مخفی آسانسور چیه تو چطور ؟ برو طبقه پایین امیرحسین جلو گیم لب یه چیزایی میدونه",
+            "I'm dying to know what's on the elevator's secret floor—aren't you? Go downstairs; Amirhossein in front of the Game Lab knows something about it.");
+        Add("برای ذخیره کردن بازی باید بری دستشویی (یادت نره سیفون بکشی)",
+            "To save the game, you have to go to the restroom (don't forget to flush!).");
+        Add("هر زمان میخواستی بازی رو سیو کنی برو دستشویی فقط یادت نره حتما سیفون بکشی!",
+            "Whenever you want to save the game, head to the restroom—just don't forget to flush!");
+        Add("دیگه مثل بچه های کامپیوتر 403 بهشتی نمیاد میتونی بری از مهدی هم بپرسی البته معمولا دانشگاه نمیاد فک کنم بیرونه",
+            "They don't make them like the 403 Beheshti CS cohort anymore. You can go ask Mehdi too—though he usually skips campus, I think he's outside.");
+        Add("یادش بخیر زمانی که این میمارو میزدن این بچه مچه ها نبودن که دهن مارو سرویس کنن یادش بخیر دم ادمیناش گرم واقعا مطمئنم ماهان می‌دونه کین ولی نمیگه میتونی کنار انجمن طبقه پایین پیداش کنی",
+            "Good old days—back when they made those memes, these rookies weren't around driving us crazy. Huge props to the admins! I'm sure Mahan knows who they are but won't tell. You can find him next to the Student Association downstairs.");
+        Add("چنل میم 403 رو دیدی همیشه دلم میخواست بدونم ادمیناش کین کاش منم بودم میخوای برو یه چک بکن @CE_1403_meme فک کنم یکی از ادمیناش سینا باشه احتمالا تو کتابخونه طبقه سه باشه",
+            "Have you seen the 403 meme channel? I've always wanted to know who the admins are—wish I were one! Go check it out: @CE_1403_meme. I think one of the admins is Sina; he's probably in the 3rd-floor library.");
+        Add("اگه حوصله ت سررفته میتونی بری تو CE meme 1403 بگردی میماشون شاهکاره @CE_1403_meme",
+            "If you're bored, you can scroll through CE meme 1403—their memes are masterpieces! @CE_1403_meme");
+        Add("اگه حوصله ت سررفته میتونی بری تو CE meme 1403 بگردی میماشون شاهکاره",
+            "If you're bored, you can scroll through CE meme 1403—their memes are masterpieces!");
+        Add("اینجا تو گیم‌ لب تا یه باگ رو درست می‌کنی، سه تا دیگه پیدا می‌کنی!",
+            "In the Game Lab, fixing one bug just means finding three more.");
+        Add("خجالت نمیکشی هنوز به این آیدی @M84N_9248 پیام ندادی",
+            "Aren't you ashamed you still haven't messaged @M84N_9248?");
+        Add("تو هم افسانه م.م و م.ف رو شنیدی یا نه ؟",
+            "Have you heard the legend of M.M. and M.F. too?");
+        Add("بابا ما خودمون هم این طبقه رو نمیریم ولکن ناموسا !",
+            "Come on, even we don't go to this floor—seriously, let it go!");
+        Add("آفرین، باهوشیاا حالا عکس اینجا رو بفرست برای ایدی @M84N_9248",
+            "Well done, smartypants! Now send a screenshot of this spot to @M84N_9248.");
+        Add("ممد فرهادی دم در دانشکده است میتونی ازش کمک بگیری",
+            "Mamad Farhadi is at the faculty entrance—you can ask him for help.");
+        Add("اشتباه زدی", "Wrong code!");
+        Add("متن تست", "Placeholder text");
+        Add("بازگشت", "Back");
+
+        // ==========================================
+        // 17. Amoozesh Prefab Variant Lines
+        // ==========================================
+        Add("هر کدوم از مدارک دست یکی از اساتیده،برو پیش هر کدوم از اساتید، مدارکت رو بگیر و بیارشون",
+            "Each missing document is held by a professor. Go track them down, get their signatures, and bring them back.");
+        Add("چی؟ هان؟ آها برگشتی؟", "Huh? What? Oh, you're back?");
+        Add("خواب بودین؟ :|", "Were you asleep? :|");
+        Add("نه بابا داشتم… گلومو صاف می کردم", "No way, I was just... clearing my throat.");
+        Add("آهان،صحیح.", "Ah, right, sure.");
+        Add("باشه حالا پرو نشو دیگه.", "Alright, don't get cheeky now.");
+        Add("چشم، حالا کجا باید برم؟", "Okay, where should I go next?");
+        Add("برای مدرک سوم باید برید پیش دکتر شکفته، ایشون اکثرا داخل دفترشون در طبقه دو هستن.",
+            "For your third document, go see Dr. Shekofteh. He's usually in his office on the 2nd floor.");
+        Add("استاد بعدی… دکتر صفایی که در کلاس 116 هستند.",
+            "The next professor is Dr. Safaei. He is currently in Room 116.");
+        Add("بعدی استاد اسقایی، در کلاس112 مشغول تدریس هستن.",
+            "Next is Professor Asghaei. He is lecturing in Room 112.");
+        Add("دستم خورد همه مدارکتو اشتباهی پاک کردم حالا باید همشواز اول بگیری",
+            "My hand slipped and I accidentally deleted all your records. You'll have to get them all signed from scratch.");
+        Add("چرا یه راه دیگه هست… ببین داخل کتابخونه بایگانی مدارک هست برو اونجا",
+            "Well, there is an alternative... Head over to the library archives—go there.");
     }
 }
