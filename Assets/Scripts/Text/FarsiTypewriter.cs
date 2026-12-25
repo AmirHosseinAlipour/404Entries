@@ -32,6 +32,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
     
     private Text _textUI;
     private bool _renderRightToLeft;
+    private GameLanguage _preparedLanguage;
     private string _rawOriginalText = "";
     private string _fixedText = "";
     public int len;
@@ -58,7 +59,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
                 FixAndPrepareText(_rawOriginalText);
             }
         }
-        else if (string.IsNullOrEmpty(_fixedText))
+        else if (string.IsNullOrEmpty(_fixedText) || _preparedLanguage != LocalizationManager.CurrentLanguage)
         {
             FixAndPrepareText(_rawOriginalText);
         }
@@ -244,6 +245,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         if (_textUI == null) _textUI = GetComponent<Text>();
         if (rawText == null) rawText = "";
         _rawOriginalText = rawText;
+        _preparedLanguage = LocalizationManager.CurrentLanguage;
 
         string targetText = LocalizationManager.Translate(rawText);
         _renderRightToLeft = UsesRightToLeft(targetText);

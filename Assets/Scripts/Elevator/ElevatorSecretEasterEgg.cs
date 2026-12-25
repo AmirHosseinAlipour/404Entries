@@ -45,6 +45,8 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
     private Text _feedbackText;
     private Text _passcodeBottomLabel;
     private Text _resultBodyLabel;
+    private Text _passcodeBackLabel;
+    private Text _resultBackLabel;
 
     private readonly List<UnityEngine.Object> _runtimeAssets = new List<UnityEngine.Object>();
 
@@ -60,6 +62,37 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
     private static readonly Color KeyDarkTextColor = new Color(0.08f, 0.08f, 0.09f, 1f);
 
     public bool IsAnyPanelOpen => _modalRoot != null && _modalRoot.activeSelf;
+
+    private void OnEnable()
+    {
+        LocalizationManager.OnLanguageChanged += HandleLanguageChanged;
+        RefreshLocalizedTexts();
+    }
+
+    private void OnDisable()
+    {
+        LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+    }
+
+    private void HandleLanguageChanged(GameLanguage _)
+    {
+        RefreshLocalizedTexts();
+    }
+
+    private void RefreshLocalizedTexts()
+    {
+        if (!_initialized) return;
+
+        SetDisplayText(_passcodeBottomLabel, GetPasscodeBottomText());
+        SetDisplayText(_resultBodyLabel, GetRewardPanelText());
+        SetDisplayText(_passcodeBackLabel, "بازگشت");
+        SetDisplayText(_resultBackLabel, "بازگشت");
+
+        if (_wrongResetCoroutine != null)
+        {
+            SetDisplayText(_feedbackText, GetWrongCodeMessage());
+        }
+    }
 
     public void Initialize(
         ElevatorUI elevatorUI,
@@ -269,7 +302,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
             new Color(0.93f, 0.95f, 0.97f, 1f),
             Vector2.zero, new Vector2(480f, 108f), TextAnchor.MiddleCenter, applyRtlFix: true);
 
-        CreateActionButton(
+        _passcodeBackLabel = CreateActionButton(
             cardRect, "PasscodeBackButton", actionKeySprite, "بازگشت",
             new Vector2(0f, -330f), new Vector2(240f, 68f), HandleBackButton);
     }
@@ -287,7 +320,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
             Vector2.zero, new Vector2(490f, 290f), TextAnchor.MiddleCenter, applyRtlFix: true);
         _resultBodyLabel.lineSpacing = 1.25f;
 
-        CreateActionButton(
+        _resultBackLabel = CreateActionButton(
             cardRect, "ResultBackButton", actionKeySprite, "بازگشت",
             new Vector2(0f, -190f), new Vector2(240f, 68f), HandleBackButton);
     }
@@ -355,7 +388,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
         label.raycastTarget = false;
     }
 
-    private void CreateActionButton(
+    private Text CreateActionButton(
         RectTransform parent,
         string objectName,
         Sprite buttonSprite,
@@ -383,6 +416,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
             rect, "Label", rawText, _uiFont, 28, FontStyle.Bold, KeyDarkTextColor,
             Vector2.zero, new Vector2(size.x - 24f, size.y - 10f), TextAnchor.MiddleCenter, applyRtlFix: true);
         label.raycastTarget = false;
+        return label;
     }
 
     private void OnSecretButtonClicked()
@@ -520,9 +554,10 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
             return;
         }
 
-        target.text = FarsiTypewriter.UsesRightToLeft(rawText)
-            ? FarsiTypewriter.FixRTL(rawText, target)
-            : rawText;
+        string translated = LocalizationManager.Translate(rawText);
+        target.text = FarsiTypewriter.UsesRightToLeft(translated)
+            ? FarsiTypewriter.FixRTL(translated, target)
+            : translated;
     }
 
     private static ColorBlock CreateStandardButtonColors()
