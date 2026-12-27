@@ -48,8 +48,9 @@ public class OpenGame : MonoBehaviour
     {
         if (gameObjectsToShow != null)
         {
-            gameObjectsToShow.SetActive(true); 
-            musicChange.PlayThemeMusic();
+            gameObjectsToShow.SetActive(true);
+            if (musicChange == null) musicChange = GetComponent<MusicChange>();
+            if (musicChange != null) musicChange.PlayThemeMusic();
             SetAlpha(0f);                      
             isFadingIn = true;   
           

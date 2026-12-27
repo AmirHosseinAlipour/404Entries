@@ -11,38 +11,140 @@ public class Audio2DFalloff : MonoBehaviour
     [Range(0.0f, 1.0f)]
     public float minVolume = 0.0f;
 
+    private static bool s_globalMuted = false;
+
     private AudioSource audioSource;
     private Transform sourceTransform;
+    private bool _hasCustomListener = false;
+    private bool _wasPausedByMute = false;
+    private float _nextListenerLookupTime = 0f;
 
-    void Start()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStaticState()
+    {
+        s_globalMuted = false;
+    }
+
+    public static void SetGlobalMuted(bool muted)
+    {
+        s_globalMuted = muted;
+    }
+
+    void Awake()
     {
         audioSource = GetComponent<AudioSource>();
         sourceTransform = transform;
+        _hasCustomListener = listenerTransform != null;
+        ApplyProximityAudio();
+    }
 
-        if (listenerTransform == null)
-        {
-            try
-            {
-                listenerTransform = Camera.main.transform;
-            }
-            catch
-            {
-                Debug.LogError("Audio2DFalloff: No listenerTransform assigned and Main Camera not found. Please assign the listener (player/camera) in the inspector.");
-                this.enabled = false;
-            }
-        }
+    void OnEnable()
+    {
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (sourceTransform == null) sourceTransform = transform;
+        ApplyProximityAudio();
+    }
+
+    void Start()
+    {
+        ResolveListener(force: true);
+        ApplyProximityAudio();
     }
 
     void Update()
     {
-        if (listenerTransform == null) return;
+        ApplyProximityAudio();
+    }
+
+    public void ApplyMuteStateImmediate(bool forceMuted)
+    {
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (sourceTransform == null) sourceTransform = transform;
+
+        if (forceMuted)
+        {
+            SilenceAudioSource();
+        }
+        else
+        {
+            ApplyProximityAudio();
+        }
+    }
+
+    private bool ShouldBeSilenced()
+    {
+        if (s_globalMuted) return true;
+        if (BaseProfessors.IsAnyMinigameActive) return true;
+        if (MusicChange.IsMinigameOrOverlayMusicActive) return true;
+        if (AudioController.Instance != null &&
+            (AudioController.Instance.isSFXMuted || AudioController.Instance.sfxVolume <= 0.001f))
+        {
+            return true;
+        }
+        return false;
+    }
+
+    private void SilenceAudioSource()
+    {
+        if (audioSource == null) return;
+        audioSource.volume = 0f;
+        audioSource.mute = true;
+        if (audioSource.isPlaying)
+        {
+            audioSource.Pause();
+            _wasPausedByMute = true;
+        }
+    }
+
+    private void ResolveListener(bool force = false)
+    {
+        if (_hasCustomListener && listenerTransform != null) return;
+        if (!force && listenerTransform != null && Time.unscaledTime < _nextListenerLookupTime) return;
+
+        _nextListenerLookupTime = Time.unscaledTime + 1f;
+
+        GameObject playerObj = GameObject.FindWithTag("Player");
+        if (playerObj != null)
+        {
+            listenerTransform = playerObj.transform;
+            return;
+        }
+
+        if (Camera.main != null)
+        {
+            listenerTransform = Camera.main.transform;
+        }
+    }
+
+    private void ApplyProximityAudio()
+    {
+        if (audioSource == null) return;
+
+        if (ShouldBeSilenced())
+        {
+            SilenceAudioSource();
+            return;
+        }
+
+        if (listenerTransform == null)
+        {
+            ResolveListener(force: true);
+            if (listenerTransform == null)
+            {
+                SilenceAudioSource();
+                return;
+            }
+        }
+        else if (!_hasCustomListener)
+        {
+            ResolveListener(force: false);
+        }
 
         Vector2 listenerPos = new Vector2(listenerTransform.position.x, listenerTransform.position.y);
         Vector2 sourcePos = new Vector2(sourceTransform.position.x, sourceTransform.position.y);
         float distance = Vector2.Distance(listenerPos, sourcePos);
 
         float targetVolume;
-
         if (distance > maxDistance)
         {
             targetVolume = minVolume;
@@ -53,16 +155,36 @@ public class Audio2DFalloff : MonoBehaviour
         }
         else
         {
-            float t = 1.0f - (distance - minDistance) / (maxDistance - minDistance);
+            float range = Mathf.Max(0.001f, maxDistance - minDistance);
+            float t = 1.0f - (distance - minDistance) / range;
+            t = Mathf.Clamp01(t);
             t = t * t;
             targetVolume = Mathf.Lerp(minVolume, 1.0f, t);
         }
 
-        audioSource.volume = targetVolume;
+        float sfxScale = (AudioController.Instance != null)
+            ? AudioController.Instance.GetEffectiveSFXVolume()
+            : 1f;
 
-        float xDistance = sourcePos.x - listenerPos.x;
-        float pan = Mathf.Clamp(xDistance / panWidth, -1.0f, 1.0f);
-        audioSource.panStereo = pan;
+        // Apply attenuated volume and stereo pan BEFORE unmuting/unpausing to prevent 1-frame audio spikes
+        audioSource.volume = Mathf.Clamp01(targetVolume * sfxScale);
+
+        if (panWidth > 0.001f)
+        {
+            float xDistance = sourcePos.x - listenerPos.x;
+            audioSource.panStereo = Mathf.Clamp(xDistance / panWidth, -1.0f, 1.0f);
+        }
+        else
+        {
+            audioSource.panStereo = 0f;
+        }
+
+        audioSource.mute = false;
+        if (_wasPausedByMute)
+        {
+            audioSource.UnPause();
+            _wasPausedByMute = false;
+        }
     }
 
     void OnDrawGizmos()
