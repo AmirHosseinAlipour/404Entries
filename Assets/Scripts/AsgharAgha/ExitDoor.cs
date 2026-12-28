@@ -1,5 +1,3 @@
-using System;
-using System.Threading.Tasks;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -13,43 +11,53 @@ public class ExitDoor : MonoBehaviour
     private MusicChange musicChange;
     private bool _hasExited = false;
 
-    private void Start()
+    private void Awake()
     {
         musicChange = GetComponent<MusicChange>();
+        if (gameManager != null) gameManager.RegisterExit(this);
     }
 
-    private void OnTriggerEnter2D(Collider2D other)
+    internal void OpenDoors()
+    {
+        if (TryGetComponent(out Collider2D exit)) exit.isTrigger = true;
+        if (door != null) door.isTrigger = true;
+        if (door2 != null) door2.isTrigger = true;
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal void OpenForDevelopmentSkip()
+    {
+        _hasExited = true;
+        OpenDoors();
+        if (gameManager != null) gameManager.StopForDevelopmentSkip();
+    }
+#endif
+
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        if (!other.CompareTag("Player") || gameManager == null || teacher == null) return;
+
+        float gateX = GetComponent<Collider2D>().bounds.center.x;
+        bool outside = (other.bounds.center.x < gateX) != (teacher.transform.position.x < gateX);
+        if (outside) gameManager.TryExitWithDocument();
+    }
+
+    internal void Finish()
     {
         if (_hasExited) return;
-        if (other.CompareTag("Player"))
+
+        _hasExited = true;
+        gameManager.WinGame();
+        OpenDoors();
+        if (teacher != null)
         {
-            _hasExited = true;
-            if (gameManager != null) gameManager.WinGame();
-            if (door != null) door.isTrigger = true;
-            if (door2 != null) door2.isTrigger = true;
-            if (teacher != null)
-            {
-                teacher.StopLooking();
-                teacher.CompleteMission();
-            }
-            else if (TaskManager.Instance != null)
-            {
-                TaskManager.Instance.CompleteCurrentTask();
-            }
-            if (gameManager != null) gameManager._win = true;
-            if (roomCamera != null && roomCamera != AsgharRoomCamera.Instance?.roomCamera)
-            {
-                roomCamera.Priority = 0;
-            }
-            if (AsgharRoomCamera.Instance != null)
-            {
-                AsgharRoomCamera.Instance.ExitRoom();
-            }
-            if (musicChange == null) musicChange = GetComponent<MusicChange>();
-            if (musicChange != null)
-            {
-                musicChange.PlayMainMusic();
-            }
+            teacher.StopLooking();
+            teacher.CompleteMission();
         }
+
+        if (roomCamera != null && roomCamera != AsgharRoomCamera.Instance?.roomCamera)
+            roomCamera.Priority = 0;
+        if (AsgharRoomCamera.Instance != null) AsgharRoomCamera.Instance.ExitRoom();
+        if (musicChange != null) musicChange.PlayMainMusic();
     }
 }

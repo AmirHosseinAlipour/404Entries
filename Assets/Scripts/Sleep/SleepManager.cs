@@ -184,6 +184,14 @@ public class SleepManager : MonoBehaviour
             TaskManager.Instance.CompleteCurrentTask();
         }
     }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal void StopForDevelopmentSkip()
+    {
+        isGameStarted = false;
+        StopAllCoroutines();
+    }
+#endif
+
     public void StartGame()
     {
         isGameStarted = true;

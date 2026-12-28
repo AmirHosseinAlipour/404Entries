@@ -23,6 +23,8 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
     
     public event Action OnTypingFinished;
     public event Action OnClickWhenComplete;
+    public Action<char, float> OnCharacterTyped { get; set; }
+    public Action OnTypingInterrupted { get; set; }
     
     public bool isTyping { get; private set; }
     public bool isComplete { get; private set; }
@@ -142,6 +144,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
 
     private void OnDisable()
     {
+        OnTypingInterrupted?.Invoke();
         LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
         if (typeWriterEffect)
         {
@@ -218,6 +221,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
 
     public void SetText(string newRawFarsiText)
     {
+        OnTypingInterrupted?.Invoke();
         StopAllCoroutines();
         if (_textUI == null) _textUI = GetComponent<Text>();
         _rawOriginalText = newRawFarsiText ?? "";
@@ -782,6 +786,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
 
     public void StartTyping()
     {
+        OnTypingInterrupted?.Invoke();
         EnsureTextCaptured();
         StopAllCoroutines();
         if (_textUI == null) _textUI = GetComponent<Text>();
@@ -805,6 +810,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
     
     public void StopTyping()
     {
+        OnTypingInterrupted?.Invoke();
         StopAllCoroutines();
         isTyping = false;
     }
@@ -812,6 +818,7 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
     public void SkipTyping()
     {
         if (!isTyping) return;
+        OnTypingInterrupted?.Invoke();
         StopAllCoroutines();
         isTyping = false;
         isComplete = true;
@@ -856,6 +863,8 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
         _textUI.text = "";
 
         string[] lines = _fixedText.Split('\n');
+        int revealedCharacters = 0;
+        int characterCount = _fixedText.Length - lines.Length + 1;
 
         if (_renderRightToLeft)
         {
@@ -876,6 +885,8 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
                     typedSoFar += lineBuilder.ToString();
                     _textUI.text = typedSoFar;
                     _counter++;
+                    revealedCharacters++;
+                    OnCharacterTyped?.Invoke(currentLine[i], (float)revealedCharacters / characterCount);
                 }
 
                 yield return new WaitForSeconds(typeCharTime * 2f);
@@ -900,6 +911,8 @@ public class FarsiTypewriter : MonoBehaviour, IPointerClickHandler
                     typedSoFar += lineBuilder.ToString();
                     _textUI.text = typedSoFar;
                     _counter++;
+                    revealedCharacters++;
+                    OnCharacterTyped?.Invoke(currentLine[i], (float)revealedCharacters / characterCount);
                 }
 
                 yield return new WaitForSeconds(typeCharTime * 2f);

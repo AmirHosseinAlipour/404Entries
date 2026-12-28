@@ -24,6 +24,13 @@ public class AliAkbari : BaseProfessors
         if (pongGame != null) pongGame.SetActive(false);
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    protected override void OnDevelopmentSkip()
+    {
+        if (fadeActivator != null) fadeActivator.StopForDevelopmentSkip();
+    }
+#endif
+
     public override void AcceptChallenge()
     {
         if (isMinigameActive || IsAnyMinigameActive) return;

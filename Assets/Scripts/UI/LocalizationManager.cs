@@ -242,6 +242,8 @@ public class LocalizationManager : MonoBehaviour
         Add("آیا حاضر هستی که در چالش من شرکت کنی؟", "Are you ready to take on my academic challenge?");
         Add("آیا حاضر هستی که وارد کلاس بشی؟", "Are you ready to enter the classroom?");
         Add("تعداد تلاش ها :", "Attempts:");
+        Add("امتیاز شما", "Your score");
+        Add("امتیاز هوش مصنوعی", "AI score");
         Add("مهندس بفرما معینی پور!", "Hey, Engineer! Grab a bite at Moeinipour's!");
         Add("بفرمایین معینی پور!", "Come grab a bite at Moeinipour's!");
         Add("خطر برق گرفتگی", "Danger: High Voltage Hazard!");

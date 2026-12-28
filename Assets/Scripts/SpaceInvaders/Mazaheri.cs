@@ -8,7 +8,6 @@ public class Mazaheri : BaseProfessors
     [Header("Mini Game")]
     public SpaceInvadersManager game;
     public RectTransform bootPanel; 
-    public MusicChange musicChange;
     public GameObject MiniMap; 
 
     protected override void Start()
@@ -40,14 +39,16 @@ public class Mazaheri : BaseProfessors
     public void StartGame()
     {
         StartMinigame();
-        if (musicChange == null) musicChange = GetComponent<MusicChange>();
-        if (musicChange != null)
-        {
-            musicChange.PlayThemeMusic();
-        }
         if (bootPanel != null) UIAnimationManager.Instance.ShowWindow(bootPanel, 0.5f);
         if (game != null) game.InitialSettings();
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    protected override void OnDevelopmentSkip()
+    {
+        if (game != null) game.StopForDevelopmentSkip();
+    }
+#endif
 
     public void HandleEnding()
     {

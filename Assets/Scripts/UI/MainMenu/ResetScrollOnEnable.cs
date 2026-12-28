@@ -23,6 +23,7 @@ public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler, IScrollHand
     [Header("Ending Scene Options")]
     [Tooltip("Legacy delay field kept for scene serialization compatibility.")]
     public float waitAtEndBeforeMenu = 2.5f;
+    [SerializeField] private AudioSource endingMusic;
 
     private ScrollRect scrollRect;
     private Coroutine scrollingCoroutine;
@@ -48,6 +49,16 @@ public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler, IScrollHand
             EnsureReturnButton();
             SetReturnButtonVisible(false);
         }
+    }
+
+    private void Start()
+    {
+        if (!_isEndingScene || endingMusic == null) return;
+
+        if (AudioController.Instance != null)
+            AudioController.Instance.RegisterMusic(endingMusic);
+
+        endingMusic.Play();
     }
 
     void OnEnable()

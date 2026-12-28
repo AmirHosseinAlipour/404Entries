@@ -46,15 +46,14 @@ public class OpenGame : MonoBehaviour
     }
     public void OpeningGame()
     {
-        if (gameObjectsToShow != null)
-        {
-            gameObjectsToShow.SetActive(true);
-            if (musicChange == null) musicChange = GetComponent<MusicChange>();
-            if (musicChange != null) musicChange.PlayThemeMusic();
-            SetAlpha(0f);                      
-            isFadingIn = true;   
-          
-        }
+        if (gameObjectsToShow == null || gameObjectsToShow.activeSelf) return;
+
+        gameObjectsToShow.SetActive(true);
+        if (TryGetComponent(out SpaceInvadersManager game)) game.PlayStartupSound();
+        if (musicChange == null) musicChange = GetComponent<MusicChange>();
+        if (musicChange != null) musicChange.PlayThemeMusic();
+        SetAlpha(0f);
+        isFadingIn = true;
     }
     private bool FadeTo(float targetAlpha)
     {

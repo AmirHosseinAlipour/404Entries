@@ -1,29 +1,21 @@
-using System.Collections;
-using UnityEngine;
 using Unity.Cinemachine;
+using UnityEngine;
 
 public class AsgharRoomCamera : MonoBehaviour
 {
     public static AsgharRoomCamera Instance { get; private set; }
 
-    [Header("Player Camera Zoom Settings")]
-    [Tooltip("Normal orthographic size of the player camera outside this class")]
-    public float normalOrthoSize = 5f;
+    private const int RoomPriority = 20;
+    private const string RoomCameraName = "VCam_Room (1)";
+    private const string RoomMaskName = "Void (12)";
+    private const float FramePadding = 0.1f;
 
-    [Tooltip("Zoomed-out orthographic size in Dr. Esghaei's class (allows player to see more)")]
-    public float zoomedOrthoSize = 7.2f;
+    public CinemachineCamera roomCamera { get; private set; }
 
-    [Tooltip("Smooth transition duration in seconds")]
-    public float zoomDuration = 1.2f;
-
-    // Backward-compatibility properties if referenced elsewhere
-    public CinemachineCamera roomCamera => _playerCam;
-    public GameObject voidParent;
-
-    private CinemachineCamera _playerCam;
-    private float _originalOrthoSize = -1f;
-    private Coroutine _zoomCoroutine;
-    private bool _isInRoom = false;
+    private GameObject _roomMask;
+    private Camera _outputCamera;
+    private Rect _roomBounds;
+    private bool _isInRoom;
 
     private void Awake()
     {
@@ -34,185 +26,131 @@ public class AsgharRoomCamera : MonoBehaviour
         }
         Instance = this;
 
-        EnsurePlayerCamera();
-        DisableOldRoomCameraAndVoid();
-        SetupDoorTriggers();
+        BindDoor("Enter_Trigger_Room (1)", true);
+        BindDoor("Exit_Trigger_Room (1)", false);
+
+        if (roomCamera == null)
+        {
+            var cameras = FindObjectsByType<CinemachineCamera>(FindObjectsInactive.Include);
+            roomCamera = System.Array.Find(cameras, camera => camera.name == RoomCameraName);
+        }
+
+        if (roomCamera == null) return;
+        roomCamera.Priority = 0;
+
+        var transforms = FindObjectsByType<Transform>(FindObjectsInactive.Include);
+        var mask = System.Array.Find(transforms, item => item.name == RoomMaskName);
+        if (mask == null) return;
+        _roomMask = mask.gameObject;
+        _roomBounds = MeasureOpening(mask, roomCamera.transform.position);
+        _roomMask.SetActive(false);
     }
 
-    private void Start()
+    private void BindDoor(string doorName, bool entering)
     {
-        EnsurePlayerCamera();
-        DisableOldRoomCameraAndVoid();
-        SetupDoorTriggers();
+        var door = GameObject.Find(doorName);
+        if (door == null) return;
+
+        if (door.TryGetComponent(out CameraSwitch legacySwitch))
+        {
+            if (roomCamera == null) roomCamera = legacySwitch.roomCamera;
+            legacySwitch.enabled = false;
+        }
+
+        if (!door.TryGetComponent(out AsgharDoorTriggerForwarder forwarder))
+            forwarder = door.AddComponent<AsgharDoorTriggerForwarder>();
+
+        forwarder.isEnter = entering;
     }
 
-    private void OnDestroy()
+    private static Rect MeasureOpening(Transform mask, Vector2 center)
     {
-        if (_playerCam != null && _isInRoom && _originalOrthoSize > 0f)
-        {
-            _playerCam.Lens.OrthographicSize = _originalOrthoSize;
-        }
-    }
+        float left = float.NegativeInfinity;
+        float right = float.PositiveInfinity;
+        float bottom = float.NegativeInfinity;
+        float top = float.PositiveInfinity;
 
-    private void EnsurePlayerCamera()
-    {
-        if (_playerCam != null) return;
-
-        // 1. Try finding CinemachineCamera attached to Player GameObject
-        GameObject player = GameObject.FindWithTag("Player");
-        if (player != null)
+        foreach (var sprite in mask.GetComponentsInChildren<SpriteRenderer>(true))
         {
-            _playerCam = player.GetComponentInChildren<CinemachineCamera>(true);
-        }
+            if (sprite.transform == mask) continue;
 
-        // 2. Search scene for player follow camera by name
-        if (_playerCam == null)
-        {
-            CinemachineCamera[] allCams = Object.FindObjectsByType<CinemachineCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (var cam in allCams)
+            Bounds bounds = sprite.bounds;
+            if (bounds.size.x > bounds.size.y)
             {
-                if (cam != null && cam.gameObject.name.Contains("FollowPlayer"))
-                {
-                    _playerCam = cam;
-                    break;
-                }
+                if (bounds.center.y < center.y) bottom = Mathf.Max(bottom, bounds.max.y);
+                else top = Mathf.Min(top, bounds.min.y);
+            }
+            else
+            {
+                if (bounds.center.x < center.x) left = Mathf.Max(left, bounds.max.x);
+                else right = Mathf.Min(right, bounds.min.x);
             }
         }
 
-        // 3. Fallback search by tracking target
-        if (_playerCam == null)
-        {
-            CinemachineCamera[] allCams = Object.FindObjectsByType<CinemachineCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (var cam in allCams)
-            {
-                if (cam != null && cam.Target.TrackingTarget != null && cam.Target.TrackingTarget.CompareTag("Player"))
-                {
-                    _playerCam = cam;
-                    break;
-                }
-            }
-        }
-
-        if (_playerCam != null && _originalOrthoSize <= 0f)
-        {
-            _originalOrthoSize = _playerCam.Lens.OrthographicSize;
-            if (normalOrthoSize <= 0f)
-            {
-                normalOrthoSize = _originalOrthoSize;
-            }
-        }
-    }
-
-    private void DisableOldRoomCameraAndVoid()
-    {
-        // 1. Disable VCam_Room (1) so it never takes over the screen
-        CinemachineCamera[] allCams = Object.FindObjectsByType<CinemachineCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        foreach (var c in allCams)
-        {
-            if (c != null && c.gameObject.name == "VCam_Room (1)")
-            {
-                c.Priority = 0;
-                c.gameObject.SetActive(false);
-            }
-        }
-
-        // 2. Disable Void (12) so black solid blocks don't appear in the classroom
-        Transform[] allTransforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        foreach (var t in allTransforms)
-        {
-            if (t != null && t.gameObject.name == "Void (12)")
-            {
-                t.gameObject.SetActive(false);
-            }
-        }
-
-        // 3. Remove any temporary Void_AsgharAgha
-        Transform tempVoid = transform.Find("Void_AsgharAgha");
-        if (tempVoid != null)
-        {
-            Destroy(tempVoid.gameObject);
-        }
-
-        // 4. Ensure CameraMaskSwitcher is reset to normal mask
-        if (CameraMaskSwitcher.Instance != null)
-        {
-            if (CameraMaskSwitcher.Instance.roomVcam != null && CameraMaskSwitcher.Instance.roomVcam.gameObject.name.Contains("(1)"))
-            {
-                CameraMaskSwitcher.Instance.roomVcam = null;
-            }
-            if (CameraMaskSwitcher.Instance.mainCamera != null && CameraMaskSwitcher.Instance.normalMask != 0)
-            {
-                CameraMaskSwitcher.Instance.mainCamera.cullingMask = CameraMaskSwitcher.Instance.normalMask;
-            }
-        }
-    }
-
-    private void SetupDoorTriggers()
-    {
-        GameObject enterObj = GameObject.Find("Enter_Trigger_Room (1)");
-        if (enterObj != null)
-        {
-            var cs = enterObj.GetComponent<CameraSwitch>();
-            if (cs != null) cs.enabled = false;
-
-            var fwd = enterObj.GetComponent<AsgharDoorTriggerForwarder>();
-            if (fwd == null) fwd = enterObj.AddComponent<AsgharDoorTriggerForwarder>();
-            fwd.isEnter = true;
-        }
-
-        GameObject exitObj = GameObject.Find("Exit_Trigger_Room (1)");
-        if (exitObj != null)
-        {
-            var cs = exitObj.GetComponent<CameraSwitch>();
-            if (cs != null) cs.enabled = false;
-
-            var fwd = exitObj.GetComponent<AsgharDoorTriggerForwarder>();
-            if (fwd == null) fwd = exitObj.AddComponent<AsgharDoorTriggerForwarder>();
-            fwd.isEnter = false;
-        }
+        return left < right && bottom < top &&
+               !float.IsInfinity(left) && !float.IsInfinity(right) &&
+               !float.IsInfinity(bottom) && !float.IsInfinity(top)
+            ? Rect.MinMaxRect(left, bottom, right, top)
+            : Rect.zero;
     }
 
     public void EnterRoom()
     {
-        if (_isInRoom) return;
+        if (_isInRoom || roomCamera == null) return;
         _isInRoom = true;
+        _outputCamera = Camera.main;
+        if (_outputCamera != null && _roomBounds.width > 0f)
+        {
+            Vector2 center = _roomBounds.center;
+            roomCamera.transform.position = new Vector3(center.x, center.y, _outputCamera.transform.position.z);
+        }
+        FitClassroom();
+        // The authored camera can sit under a disabled group with legacy doorway triggers.
+        if (roomCamera.transform.parent != null && !roomCamera.transform.parent.gameObject.activeInHierarchy)
+            roomCamera.transform.SetParent(null, true);
 
-        EnsurePlayerCamera();
-        DisableOldRoomCameraAndVoid();
+        roomCamera.gameObject.SetActive(true);
+        roomCamera.Priority = RoomPriority;
 
-        if (_zoomCoroutine != null) StopCoroutine(_zoomCoroutine);
-        _zoomCoroutine = StartCoroutine(AnimateOrthoSize(zoomedOrthoSize, zoomDuration));
+        if (_roomMask == null) return;
+        _roomMask.SetActive(true);
+        foreach (var sprite in _roomMask.GetComponentsInChildren<SpriteRenderer>())
+        {
+            if (sprite.gameObject == _roomMask) continue;
+            sprite.gameObject.layer = _roomMask.layer;
+            Color color = sprite.color;
+            color.a = 1f;
+            sprite.color = color;
+        }
+    }
+
+    private void Update()
+    {
+        if (_isInRoom) FitClassroom();
+    }
+
+    private void FitClassroom()
+    {
+        if (roomCamera == null || _outputCamera == null || _roomBounds.width <= 0f) return;
+
+        roomCamera.Lens.OrthographicSize = Mathf.Max(
+            _roomBounds.height * 0.5f,
+            _roomBounds.width * 0.5f / _outputCamera.aspect) + FramePadding;
     }
 
     public void ExitRoom()
     {
         if (!_isInRoom) return;
         _isInRoom = false;
-
-        EnsurePlayerCamera();
-
-        if (_zoomCoroutine != null) StopCoroutine(_zoomCoroutine);
-        _zoomCoroutine = StartCoroutine(AnimateOrthoSize(normalOrthoSize, zoomDuration));
+        if (roomCamera != null) roomCamera.Priority = 0;
+        if (_roomMask != null) _roomMask.SetActive(false);
     }
 
-    private IEnumerator AnimateOrthoSize(float targetSize, float duration)
+    private void OnDestroy()
     {
-        if (_playerCam == null) yield break;
-
-        float startSize = _playerCam.Lens.OrthographicSize;
-        float elapsed = 0f;
-
-        while (elapsed < duration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            float smoothT = Mathf.SmoothStep(0f, 1f, t);
-            _playerCam.Lens.OrthographicSize = Mathf.Lerp(startSize, targetSize, smoothT);
-            yield return null;
-        }
-
-        _playerCam.Lens.OrthographicSize = targetSize;
-        _zoomCoroutine = null;
+        if (Instance != this) return;
+        ExitRoom();
+        Instance = null;
     }
 }
 
@@ -222,16 +160,9 @@ public class AsgharDoorTriggerForwarder : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other != null && other.CompareTag("Player") && AsgharRoomCamera.Instance != null)
-        {
-            if (isEnter)
-            {
-                AsgharRoomCamera.Instance.EnterRoom();
-            }
-            else
-            {
-                AsgharRoomCamera.Instance.ExitRoom();
-            }
-        }
+        if (!other.CompareTag("Player") || AsgharRoomCamera.Instance == null) return;
+
+        if (isEnter) AsgharRoomCamera.Instance.EnterRoom();
+        else AsgharRoomCamera.Instance.ExitRoom();
     }
 }

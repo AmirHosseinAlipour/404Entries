@@ -84,16 +84,35 @@ public class SpaceInvadersManager : MonoBehaviour
             SetAlpha(0f);                      
             isFadingIn = true;
             PlayerUIModeHelper.PlayerEnterUIMode();   
-            if (BaseProfessors.IsAnyMinigameActive && oneShotAudioPrefab != null && WindowsXp != null)
-            {
-                GameObject XP = Instantiate(oneShotAudioPrefab, transform.position, Quaternion.identity);
-                var oss = XP.GetComponent<OneShotSound>();
-                if (oss != null) oss.Play(WindowsXp);
-            }
         }
     }
 
-    
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal void StopForDevelopmentSkip()
+    {
+        isFadingIn = false;
+        isFadingOut = false;
+        if (gameObjectsToHide != null) gameObjectsToHide.SetActive(false);
+        if (background != null) background.gameObject.SetActive(false);
+        if (cam != null) cam.Priority = 0;
+    }
+#endif
+
+    public void PlayStartupSound()
+    {
+        if (oneShotAudioPrefab == null || WindowsXp == null) return;
+
+        GameObject sound = Instantiate(oneShotAudioPrefab, transform.position, Quaternion.identity);
+        if (sound.TryGetComponent(out OneShotSound player))
+        {
+            player.Play(WindowsXp);
+        }
+        else
+        {
+            Destroy(sound);
+        }
+    }
+
     public void EnemyKilled()
     {
         totalEnemies--;
