@@ -26,6 +26,13 @@ public class SleepProfessor : BaseProfessors
         }
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    protected override void OnDevelopmentSkip()
+    {
+        if (GameManager != null) GameManager.StopForDevelopmentSkip();
+    }
+#endif
+
     public override void AcceptChallenge()
     {
         StartGame();

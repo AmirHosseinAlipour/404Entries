@@ -34,7 +34,17 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
 
     private bool _initialized;
     private string _enteredCode = string.Empty;
-    private Coroutine _wrongResetCoroutine;
+    private Coroutine _feedbackCoroutine;
+    private AudioSource _feedbackAudio;
+    private AudioSource _keyClickAudio;
+    private AudioClip _wrongCodeClip;
+    private AudioClip _correctCodeClip;
+
+    private Image _codeScreen;
+    private Vector2 _codeScreenPosition;
+    private Sprite _normalScreenSprite;
+    private Sprite _wrongScreenSprite;
+    private Sprite _correctScreenSprite;
 
     private Button _secretTriggerButton;
     private GameObject _modalRoot;
@@ -51,6 +61,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
     private readonly List<UnityEngine.Object> _runtimeAssets = new List<UnityEngine.Object>();
 
     private static readonly Color LcdNormalColor = new Color(0.49f, 0.93f, 0.99f, 1f);
+    private static readonly Color LcdSuccessColor = new Color(0.44f, 1f, 0.62f, 1f);
     private static readonly Color LcdErrorColor = new Color(1f, 0.42f, 0.42f, 1f);
     private static readonly Color PanelOutlineColor = new Color(0.08f, 0.08f, 0.09f, 1f);
     private static readonly Color PanelCyanTrimColor = new Color(0.23f, 0.78f, 0.87f, 1f);
@@ -72,6 +83,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
     private void OnDisable()
     {
         LocalizationManager.OnLanguageChanged -= HandleLanguageChanged;
+        ForceClosePanels();
     }
 
     private void HandleLanguageChanged(GameLanguage _)
@@ -88,7 +100,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
         SetDisplayText(_passcodeBackLabel, "بازگشت");
         SetDisplayText(_resultBackLabel, "بازگشت");
 
-        if (_wrongResetCoroutine != null)
+        if (_feedbackCoroutine != null && !_hasSolvedEasterEgg)
         {
             SetDisplayText(_feedbackText, GetWrongCodeMessage());
         }
@@ -116,9 +128,34 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
 
         BuildSecretButtonNextToG();
         BuildModalPanels();
+
+        _feedbackAudio = CreateUiAudioSource();
+        _keyClickAudio = CreateUiAudioSource();
+        _keyClickAudio.clip = Resources.Load<AudioClip>("UI/ElevatorKeyClick");
+        _wrongCodeClip = Resources.Load<AudioClip>("UI/ElevatorCodeWrong");
+        _correctCodeClip = Resources.Load<AudioClip>("UI/ElevatorCodeCorrect");
         ForceClosePanels();
 
         _initialized = true;
+    }
+
+    private AudioSource CreateUiAudioSource()
+    {
+        AudioSource source = _modalRoot.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0f;
+        return source;
+    }
+
+    private static float GetSfxVolume() =>
+        AudioController.Instance != null ? AudioController.Instance.GetEffectiveSFXVolume() : 1f;
+
+    private void PlayKeyClick()
+    {
+        if (_keyClickAudio == null || _keyClickAudio.clip == null) return;
+
+        _keyClickAudio.volume = 0.3f * GetSfxVolume();
+        _keyClickAudio.Play();
     }
 
     private string GetSecretCode() =>
@@ -147,7 +184,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
     /// </summary>
     public void ForceClosePanels()
     {
-        StopWrongResetRoutine();
+        StopPasscodeFeedback();
         _enteredCode = string.Empty;
 
         if (_passcodePanel != null) _passcodePanel.SetActive(false);
@@ -260,6 +297,14 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
             PanelOutlineColor, PanelCyanTrimColor, 2f,
             new Vector4(24f, 24f, 24f, 24f));
 
+        _normalScreenSprite = screenSprite;
+        _wrongScreenSprite = CreateRoundedBoxSprite(
+            128, 16f, 4f, new Color(0.25f, 0.045f, 0.06f), new Color(0.12f, 0.02f, 0.03f),
+            PanelOutlineColor, LcdErrorColor, 3f, new Vector4(24f, 24f, 24f, 24f));
+        _correctScreenSprite = CreateRoundedBoxSprite(
+            128, 16f, 4f, new Color(0.04f, 0.25f, 0.12f), new Color(0.02f, 0.12f, 0.06f),
+            PanelOutlineColor, LcdSuccessColor, 3f, new Vector4(24f, 24f, 24f, 24f));
+
         Sprite actionKeySprite = CreateRoundedBoxSprite(
             128, 18f, 7f,
             KeyFillTop, KeyFillBottom,
@@ -277,6 +322,8 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
 
         RectTransform lcdRect = CreateSlicedImage(cardRect, "CodeDisplayBox", screenSprite, Color.white,
             new Vector2(0f, 315f), new Vector2(450f, 92f));
+        _codeScreen = lcdRect.GetComponent<Image>();
+        _codeScreenPosition = lcdRect.anchoredPosition;
         _codeDisplayText = CreateTextChild(
             lcdRect, "CodeDisplayText", "-   -   -   -", _uiFont, 48, FontStyle.Bold, LcdNormalColor,
             Vector2.zero, new Vector2(430f, 84f), TextAnchor.MiddleCenter, applyRtlFix: false);
@@ -285,14 +332,19 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
             cardRect, "FeedbackText", string.Empty, _uiFont, 28, FontStyle.Bold, LcdErrorColor,
             new Vector2(0f, 235f), new Vector2(500f, 44f), TextAnchor.MiddleCenter, applyRtlFix: false);
 
-        // Keypad uses the existing elevator floor keys (G=0, 1..4) in the same 2-column order.
+        // Digits 1–4 reuse the floor sprites. The bottom row shares a matching blank key sprite.
         Vector2 keySize = new Vector2(92f, 92f);
         CreateElevatorDigitKey(cardRect, 4, '4', new Vector2(-68f, 155f), keySize);
         CreateElevatorDigitKey(cardRect, 3, '3', new Vector2(68f, 155f), keySize);
         CreateElevatorDigitKey(cardRect, 2, '2', new Vector2(-68f, 48f), keySize);
         CreateElevatorDigitKey(cardRect, 1, '1', new Vector2(68f, 48f), keySize);
-        CreateElevatorDigitKey(cardRect, 0, '0', new Vector2(-68f, -59f), keySize, digitHint: "0");
-        CreateClearKey(cardRect, actionKeySprite, new Vector2(68f, -59f), keySize);
+        Color keypadFill = new Color32(158, 158, 158, 255);
+        Sprite keypadSprite = CreateRoundedBoxSprite(
+            128, 16f, 3f, keypadFill, keypadFill, Color.black, Color.clear, 0f, Vector4.zero);
+        CreateLabeledKey(cardRect, "Key_0", keypadSprite, "0", new Vector2(-68f, -59f), keySize,
+            () => OnDigitPressed('0'));
+        CreateLabeledKey(cardRect, "Key_Clear", keypadSprite, "C", new Vector2(68f, -59f), keySize,
+            OnBackspacePressed);
 
         RectTransform hintBoxRect = CreateSlicedImage(
             cardRect, "PasscodeBottomTextBox", screenSprite, new Color(0.85f, 0.88f, 0.92f, 0.92f),
@@ -330,8 +382,7 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
         int floorIndex,
         char digit,
         Vector2 position,
-        Vector2 size,
-        string digitHint = null)
+        Vector2 size)
     {
         Sprite floorSprite = null;
         if (_floorButtons != null && floorIndex >= 0 && floorIndex < _floorButtons.Length && _floorButtons[floorIndex] != null)
@@ -341,51 +392,38 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
                 floorSprite = floorImg.sprite;
         }
 
-        GameObject btnObj = new GameObject("Key_" + digit, typeof(RectTransform), typeof(Image), typeof(Button));
+        CreateKeypadButton(parent, "Key_" + digit, floorSprite, position, size, () => OnDigitPressed(digit));
+    }
+
+    private void CreateLabeledKey(RectTransform parent, string name, Sprite sprite, string caption,
+        Vector2 position, Vector2 size, UnityEngine.Events.UnityAction onClick)
+    {
+        RectTransform rect = CreateKeypadButton(parent, name, sprite, position, size, onClick);
+        Text label = CreateTextChild(
+            rect, "Label", caption, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), 64, FontStyle.Bold,
+            Color.black, Vector2.zero, size, TextAnchor.MiddleCenter, applyRtlFix: false);
+        label.raycastTarget = false;
+    }
+
+    private RectTransform CreateKeypadButton(RectTransform parent, string name, Sprite sprite,
+        Vector2 position, Vector2 size, UnityEngine.Events.UnityAction onClick)
+    {
+        GameObject btnObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
         RectTransform rect = btnObj.GetComponent<RectTransform>();
         rect.SetParent(parent, false);
         rect.anchoredPosition = position;
         rect.sizeDelta = size;
 
         Image img = btnObj.GetComponent<Image>();
-        img.sprite = floorSprite;
+        img.sprite = sprite;
         img.preserveAspect = true;
         img.color = Color.white;
 
         Button btn = btnObj.GetComponent<Button>();
         btn.colors = CreateStandardButtonColors();
-        btn.onClick.AddListener(() => OnDigitPressed(digit));
-
-        if (!string.IsNullOrEmpty(digitHint))
-        {
-            Text badge = CreateTextChild(
-                rect, "DigitHint", digitHint, _uiFont, 22, FontStyle.Bold, KeyDarkTextColor,
-                new Vector2(26f, -24f), new Vector2(28f, 28f), TextAnchor.MiddleCenter, applyRtlFix: false);
-            badge.raycastTarget = false;
-        }
-    }
-
-    private void CreateClearKey(RectTransform parent, Sprite keySprite, Vector2 position, Vector2 size)
-    {
-        GameObject btnObj = new GameObject("Key_Clear", typeof(RectTransform), typeof(Image), typeof(Button));
-        RectTransform rect = btnObj.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-
-        Image img = btnObj.GetComponent<Image>();
-        img.sprite = keySprite;
-        img.type = Image.Type.Sliced;
-        img.color = new Color(0.80f, 0.83f, 0.86f, 1f);
-
-        Button btn = btnObj.GetComponent<Button>();
-        btn.colors = CreateStandardButtonColors();
-        btn.onClick.AddListener(OnBackspacePressed);
-
-        Text label = CreateTextChild(
-            rect, "Label", "C", _uiFont, 44, FontStyle.Bold, KeyDarkTextColor,
-            Vector2.zero, size, TextAnchor.MiddleCenter, applyRtlFix: false);
-        label.raycastTarget = false;
+        btn.onClick.AddListener(PlayKeyClick);
+        btn.onClick.AddListener(onClick);
+        return rect;
     }
 
     private Text CreateActionButton(
@@ -439,20 +477,20 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
 
     private void OpenPasscodePanel()
     {
-        StopWrongResetRoutine();
+        StopPasscodeFeedback();
         _enteredCode = string.Empty;
 
         if (_resultPanel != null) _resultPanel.SetActive(false);
         if (_passcodePanel != null) _passcodePanel.SetActive(true);
 
-        RefreshCodeDisplay(isError: false);
+        RefreshCodeDisplay();
         SetDisplayText(_feedbackText, string.Empty);
         SetDisplayText(_passcodeBottomLabel, GetPasscodeBottomText());
     }
 
     private void OpenResultPanel()
     {
-        StopWrongResetRoutine();
+        StopPasscodeFeedback();
         if (_passcodePanel != null) _passcodePanel.SetActive(false);
         if (_resultPanel != null) _resultPanel.SetActive(true);
 
@@ -464,9 +502,9 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
         if (_hasSolvedEasterEgg)
             return;
 
-        if (_wrongResetCoroutine != null)
+        if (_feedbackCoroutine != null)
         {
-            StopWrongResetRoutine();
+            StopPasscodeFeedback();
             _enteredCode = string.Empty;
             SetDisplayText(_feedbackText, string.Empty);
         }
@@ -475,22 +513,14 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
             return;
 
         _enteredCode += digit;
-        RefreshCodeDisplay(isError: false);
+        RefreshCodeDisplay();
 
         if (_enteredCode.Length < 4)
             return;
 
-        if (string.Equals(_enteredCode, GetSecretCode(), StringComparison.Ordinal))
-        {
-            _hasSolvedEasterEgg = true;
-            _enteredCode = string.Empty;
-            OpenResultPanel();
-            return;
-        }
-
-        RefreshCodeDisplay(isError: true);
-        SetDisplayText(_feedbackText, GetWrongCodeMessage());
-        _wrongResetCoroutine = StartCoroutine(ResetAfterWrongCodeRoutine());
+        bool isCorrect = string.Equals(_enteredCode, GetSecretCode(), StringComparison.Ordinal);
+        _hasSolvedEasterEgg = isCorrect;
+        _feedbackCoroutine = StartCoroutine(ShowPasscodeFeedback(isCorrect));
     }
 
     private void OnBackspacePressed()
@@ -498,12 +528,12 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
         if (_hasSolvedEasterEgg)
             return;
 
-        if (_wrongResetCoroutine != null)
+        if (_feedbackCoroutine != null)
         {
-            StopWrongResetRoutine();
+            StopPasscodeFeedback();
             _enteredCode = string.Empty;
             SetDisplayText(_feedbackText, string.Empty);
-            RefreshCodeDisplay(isError: false);
+            RefreshCodeDisplay();
             return;
         }
 
@@ -512,28 +542,78 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
 
         _enteredCode = _enteredCode.Substring(0, _enteredCode.Length - 1);
         SetDisplayText(_feedbackText, string.Empty);
-        RefreshCodeDisplay(isError: false);
+        RefreshCodeDisplay();
     }
 
-    private IEnumerator ResetAfterWrongCodeRoutine()
+    private IEnumerator ShowPasscodeFeedback(bool isCorrect)
     {
-        yield return new WaitForSeconds(0.75f);
-        _enteredCode = string.Empty;
-        RefreshCodeDisplay(isError: false);
-        SetDisplayText(_feedbackText, string.Empty);
-        _wrongResetCoroutine = null;
-    }
+        _codeScreen.sprite = isCorrect ? _correctScreenSprite : _wrongScreenSprite;
+        _codeDisplayText.color = isCorrect ? LcdSuccessColor : LcdErrorColor;
+        if (!isCorrect)
+            SetDisplayText(_feedbackText, GetWrongCodeMessage());
 
-    private void StopWrongResetRoutine()
-    {
-        if (_wrongResetCoroutine != null)
+        AudioClip clip = isCorrect ? _correctCodeClip : _wrongCodeClip;
+        if (_feedbackAudio != null && clip != null)
+            _feedbackAudio.PlayOneShot(clip, GetSfxVolume());
+
+        if (isCorrect)
         {
-            StopCoroutine(_wrongResetCoroutine);
-            _wrongResetCoroutine = null;
+            yield return new WaitForSecondsRealtime(0.85f);
         }
+        else
+        {
+            const float shakeDuration = 0.26f;
+            RectTransform screenRect = _codeScreen.rectTransform;
+            for (float elapsed = 0f; elapsed < shakeDuration; elapsed += Time.unscaledDeltaTime)
+            {
+                float progress = elapsed / shakeDuration;
+                float offset = Mathf.Sin(progress * Mathf.PI * 6f) * (1f - progress) * 9f;
+                screenRect.anchoredPosition = _codeScreenPosition + Vector2.right * offset;
+                yield return null;
+            }
+
+            screenRect.anchoredPosition = _codeScreenPosition;
+            yield return new WaitForSecondsRealtime(0.49f);
+        }
+
+        _feedbackCoroutine = null;
+        _enteredCode = string.Empty;
+        ResetCodeScreen();
+
+        if (isCorrect)
+        {
+            OpenResultPanel();
+            yield break;
+        }
+
+        RefreshCodeDisplay();
+        SetDisplayText(_feedbackText, string.Empty);
     }
 
-    private void RefreshCodeDisplay(bool isError)
+    private void StopPasscodeFeedback()
+    {
+        if (_feedbackCoroutine != null)
+        {
+            StopCoroutine(_feedbackCoroutine);
+            _feedbackCoroutine = null;
+        }
+
+        if (_feedbackAudio != null)
+            _feedbackAudio.Stop();
+
+        ResetCodeScreen();
+    }
+
+    private void ResetCodeScreen()
+    {
+        if (_codeScreen == null) return;
+
+        _codeScreen.rectTransform.anchoredPosition = _codeScreenPosition;
+        _codeScreen.sprite = _normalScreenSprite;
+        _codeDisplayText.color = LcdNormalColor;
+    }
+
+    private void RefreshCodeDisplay()
     {
         if (_codeDisplayText == null) return;
 
@@ -541,7 +621,6 @@ public class ElevatorSecretEasterEgg : MonoBehaviour
         for (int i = 0; i < 4; i++)
             slots[i] = i < _enteredCode.Length ? _enteredCode[i] : '-';
 
-        _codeDisplayText.color = isError ? LcdErrorColor : LcdNormalColor;
         _codeDisplayText.text = $"{slots[0]}   {slots[1]}   {slots[2]}   {slots[3]}";
     }
 

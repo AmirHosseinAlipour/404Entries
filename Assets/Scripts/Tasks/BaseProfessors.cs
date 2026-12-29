@@ -450,6 +450,34 @@ public class BaseProfessors : MonoBehaviour
         }
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal void SkipForDevelopment()
+    {
+        var tasks = TaskManager.Instance;
+        if (ActiveProfessor != this || !isMinigameActive || tasks == null) return;
+
+        int taskIndex = assignedTask != null && tasks.taskDataList != null
+            ? tasks.taskDataList.IndexOf(assignedTask)
+            : -1;
+        if (taskIndex < 0) taskIndex = TaskOrderNumber;
+        if (tasks.taskCompleted == null || taskIndex < 0 || taskIndex >= tasks.taskCompleted.Length) return;
+
+        StopAllCoroutines();
+        _textSequenceCoroutine = null;
+        OnDevelopmentSkip();
+        isMinigameActive = false;
+        IsAnyMinigameActive = false;
+        ActiveProfessor = null;
+
+        tasks.CompleteDevelopmentTask(taskIndex);
+        RestoreMainMusicForProfessor();
+        GetBackToNormal();
+        if (target != null) target.DisableTarget();
+    }
+
+    protected virtual void OnDevelopmentSkip() { }
+#endif
+
     public virtual void CompleteMission()
     {
         isMinigameActive = false;

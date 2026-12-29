@@ -107,7 +107,13 @@ public class GameManager : MonoBehaviour
             if (taskTriggers[i] != null)
             {
                 Collider2D col = taskTriggers[i].GetComponent<Collider2D>();
-                if (col != null) col.isTrigger = false;
+                if (col != null)
+                {
+                    // The class has separate entrance and exit colliders once the arrival task is done.
+                    var teacher = col.GetComponentInParent<TeacherController>();
+                    col.isTrigger = teacher != null && i == teacher.TaskOrderNumber &&
+                                    TaskManager.Instance != null && TaskManager.Instance.IsTaskCompleted(i - 1);
+                }
                 Target target = taskTriggers[i].GetComponent<Target>();
                 if (target != null) target.DisableTarget();
             }

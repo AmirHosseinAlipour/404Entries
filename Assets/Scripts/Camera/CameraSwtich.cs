@@ -32,6 +32,7 @@ public class CameraSwitch : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (!isActiveAndEnabled) return;
         if (other.gameObject.CompareTag("Player"))
         {
             if (currentFadeCoroutine != null)

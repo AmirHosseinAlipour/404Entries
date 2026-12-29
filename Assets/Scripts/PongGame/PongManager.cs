@@ -114,6 +114,17 @@ public class PongManager : MonoBehaviour
         }
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal void StopForDevelopmentSkip()
+    {
+        isFadingIn = false;
+        isFadingOut = false;
+        if (targetObject != null) targetObject.SetActive(false);
+        if (cam != null) cam.Priority = 0;
+        if (blackBackground != null) blackBackground.sortingOrder = -10;
+    }
+#endif
+
     public void FadeOutAndDeactivate()
     {
         isFadingIn = false;

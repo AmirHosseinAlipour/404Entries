@@ -39,6 +39,14 @@ public class InputReader : MonoBehaviour
         CheckPause();
         if (Time.timeScale <= 0f) return;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if ((Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame) ||
+            Input.GetKeyDown(KeyCode.F8))
+        {
+            BaseProfessors.ActiveProfessor?.SkipForDevelopment();
+        }
+#endif
+
         CheckTasks();
         CheckInteract();
         CheckSubmit();

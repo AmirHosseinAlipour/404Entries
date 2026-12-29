@@ -1,42 +1,42 @@
-using System;
 using UnityEngine;
 
+[RequireComponent(typeof(Collider2D))]
 public class ClassEntrance : MonoBehaviour
 {
     public AsgharManager gameManager;
     public TeacherController teacher;
-    private MusicChange musicChange;
-    
-    private GameObject _player;
-    private bool started = false;
 
-    private void Start()
-    {
-        _player = GameObject.FindWithTag("Player");
-        musicChange = GetComponent<MusicChange>();
-    }
+    private Collider2D _door;
+    private MusicChange _musicChange;
+    private bool _insideIsLeft;
+    private bool _started;
 
-    private void OnTriggerEnter2D(Collider2D other)
+    private void Awake()
     {
-        if (other.CompareTag("Player") && !started)
-        {
-            started = true;
-            Debug.Log("🎬 Class started!");
-            if (AsgharRoomCamera.Instance != null)
-            {
-                AsgharRoomCamera.Instance.EnterRoom();
-            }
-            if (musicChange == null) musicChange = GetComponent<MusicChange>();
-            if (teacher != null) teacher.StartLooking();
-            if (musicChange != null)
-            {
-                musicChange.PlayThemeMusic();
-            }
-        }
+        _door = GetComponent<Collider2D>();
+        _musicChange = GetComponent<MusicChange>();
+        _insideIsLeft = gameManager == null || gameManager.RespawnPoint == null ||
+                        gameManager.RespawnPoint.transform.position.x < _door.bounds.center.x;
     }
 
     private void OnTriggerExit2D(Collider2D other)
     {
-        gameObject.GetComponent<Collider2D>().isTrigger = false;
+        if (!other.CompareTag("Player") || gameManager == null || gameManager._win) return;
+
+        bool inside = (other.bounds.center.x < _door.bounds.center.x) == _insideIsLeft;
+        if (_started)
+        {
+            if (!inside) gameManager.TryExitWithDocument();
+            return;
+        }
+
+        // Brushing the trigger and returning to the hallway must leave the entrance open.
+        if (!inside || teacher == null ||
+            (TaskManager.Instance != null && TaskManager.Instance.IsTaskCompleted(teacher.TaskOrderNumber))) return;
+
+        _started = true;
+        _door.isTrigger = false;
+        teacher.StartLooking();
+        if (_musicChange != null) _musicChange.PlayThemeMusic();
     }
 }

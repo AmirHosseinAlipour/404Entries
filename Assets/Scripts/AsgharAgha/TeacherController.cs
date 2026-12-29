@@ -68,6 +68,18 @@ public class TeacherController : BaseProfessors
         }
     }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    protected override void OnDevelopmentSkip()
+    {
+        foreach (var exit in FindObjectsByType<ExitDoor>(FindObjectsInactive.Include))
+        {
+            if (exit.teacher == this) exit.OpenForDevelopmentSkip();
+        }
+
+        if (AsgharRoomCamera.Instance != null) AsgharRoomCamera.Instance.ExitRoom();
+    }
+#endif
+
     public override void AcceptChallenge()
     {
         StartLooking();

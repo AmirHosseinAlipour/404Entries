@@ -1,7 +1,5 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class AsgharManager : MonoBehaviour
 {
@@ -14,6 +12,12 @@ public class AsgharManager : MonoBehaviour
 
     public bool _win = false;
     private bool _isRestarting = false;
+    private bool _hasDocument;
+    private ExitDoor _exitDoor;
+
+    internal void RegisterExit(ExitDoor exitDoor) => _exitDoor = exitDoor;
+
+    private bool CanAct => teacher != null && teacher.isMinigameActive && !_win && !_isRestarting;
 
     private void Awake()
     {
@@ -36,11 +40,41 @@ public class AsgharManager : MonoBehaviour
             if (playerObj != null) player = playerObj.GetComponent<PlayerController>();
         }
 
-        if (teacher != null && player != null && teacher.isFacingPlayer && player.IsMoving() && !_win && !_isRestarting)
-        {
-            StartCoroutine(RestartGame());
-        }
+        if (CanAct) RestartIfCaught();
     }
+
+    private bool RestartIfCaught()
+    {
+        if (player == null || !teacher.isFacingPlayer || !player.IsMoving()) return false;
+        StartCoroutine(RestartGame());
+        return true;
+    }
+
+    internal bool TryCollectDocument(GameObject checkpoint)
+    {
+        if (!CanAct || _hasDocument || RestartIfCaught()) return false;
+
+        _hasDocument = true;
+        if (checkpoint != null) RespawnPoint = checkpoint;
+        if (_exitDoor != null) _exitDoor.OpenDoors();
+        return true;
+    }
+
+    internal void TryExitWithDocument()
+    {
+        if (!CanAct || !_hasDocument || RestartIfCaught() || _exitDoor == null) return;
+        _exitDoor.Finish();
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal void StopForDevelopmentSkip()
+    {
+        _win = true;
+        _isRestarting = false;
+        StopAllCoroutines();
+        if (canvasGroup != null) canvasGroup.alpha = 0f;
+    }
+#endif
 
     public void WinGame()
     {

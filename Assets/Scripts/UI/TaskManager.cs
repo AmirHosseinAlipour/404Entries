@@ -104,6 +104,10 @@ public class TaskManager : MonoBehaviour
 
     internal void CompleteArrivalTask(int index) => CompleteTask(index, false);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal void CompleteDevelopmentTask(int index) => CompleteTask(index, false);
+#endif
+
     private void CompleteTask(int index, bool autosave)
     {
         if (taskCompleted != null && index >= 0 && index < taskCompleted.Length && !taskCompleted[index])

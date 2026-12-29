@@ -29,6 +29,7 @@ public class Amozesh : MonoBehaviour
 
     private PlayerController _player;
     private bool _isDialogueActive = false;
+    private EducationDialogueVoice _dialogueVoice;
 
     public static bool IsAnyDialogueActive { get; private set; }
 
@@ -96,6 +97,7 @@ public class Amozesh : MonoBehaviour
 
     private void OnDestroy()
     {
+        _dialogueVoice?.Dispose();
         if (TaskManager.Instance != null)
         {
             TaskManager.Instance.OnCurrentIndexChange -= ChangeCurrentIndex;
@@ -110,6 +112,7 @@ public class Amozesh : MonoBehaviour
         var currentPhase = dialoguePhases[phaseIdx];
         if (currentPhase == null || currentPhase.dialogues == null) return;
     
+        _dialogueVoice ??= new EducationDialogueVoice(gameObject);
         for (int i = 0; i < listOfTexts.Count; i++)
         {
             if (listOfTexts[i] == null) continue;
@@ -120,6 +123,8 @@ public class Amozesh : MonoBehaviour
                 var ftw = listOfTexts[i].GetComponent<FarsiTypewriter>();
                 if (ftw != null)
                 {
+                    // Each phase starts with the player and alternates speakers.
+                    _dialogueVoice.Bind(ftw, text, isPlayer: i % 2 == 0);
                     ftw.SetText(text);
                 }
                 else
@@ -131,6 +136,8 @@ public class Amozesh : MonoBehaviour
             {
                 // Mark this slot as "empty" so the next-node check can detect it
                 listOfTexts[i].text = "";
+                var ftw = listOfTexts[i].GetComponent<FarsiTypewriter>();
+                if (ftw != null) _dialogueVoice.Unbind(ftw);
             }
         }
     }
@@ -208,6 +215,7 @@ public class Amozesh : MonoBehaviour
     {
         // Unsubscribe when this script is disabled to prevent memory leaks!
         SwitchWindow.OnPanelStateChanged -= HandlePanelStateChange;
+        _dialogueVoice?.Stop();
         if (_isDialogueActive)
         {
             _isDialogueActive = false;
@@ -221,6 +229,7 @@ public class Amozesh : MonoBehaviour
         {
             if (!_isDialogueActive) return;
 
+            _dialogueVoice?.Stop();
             _isDialogueActive = false;
             IsAnyDialogueActive = false;
             PlayerUIModeHelper.PlayerExitUIMode(_player);
@@ -235,6 +244,7 @@ public class Amozesh : MonoBehaviour
 
     public void OnDialogueFinished(int phaseIndex)
     {
+        _dialogueVoice?.Stop();
         _isDialogueActive = false;
         IsAnyDialogueActive = false;
         PlayerUIModeHelper.PlayerExitUIMode(_player);
