@@ -631,6 +631,12 @@ public class LocalizationManager : MonoBehaviour
             "Well done, smartypants! Now send a screenshot of this spot to Mahan.\n(You weren't smart enough to save his ID, huh? :)");
         Add("ممد فرهادی دم در دانشکده است میتونی ازش کمک بگیری",
             "Mamad Farhadi is at the faculty entrance—you can ask him for help.");
+        Add("محمد فرهادی", "Mohammad Farhadi");
+        Add("امیرحسین علی پور", "Amirhossein Alipour");
+        Add("مهدی افشاری", "Mehdi Afshari");
+        Add("سینا رحیمی", "Sina Rahimi");
+        Add("بامداد رشیدی", "Bamdad Rashidi");
+        Add("ماهان مهدیان", "Mahan Mahdian");
         Add("اشتباه زدی", "Wrong code!");
         Add("متن تست", "Placeholder text");
         Add("بازگشت", "Back");

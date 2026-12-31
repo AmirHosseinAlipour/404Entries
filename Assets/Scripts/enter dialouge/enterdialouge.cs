@@ -12,6 +12,7 @@ public class enterdialouge : MonoBehaviour
     public FarsiTypewriter dialougeFtw;
 
     private SpriteRenderer _npcSr;
+    private SpecialCharacterNameTag _nameTag;
     private GameObject _promptObj;
     private SpriteRenderer _promptSr;
     private bool _playerInRange = false;
@@ -106,8 +107,11 @@ public class enterdialouge : MonoBehaviour
                 float invY = parentLossy.y != 0 ? 0.45f / Mathf.Abs(parentLossy.y) : 0.45f;
                 _promptObj.transform.localScale = new Vector3(invX, invY, 1f) * _promptScaleMultiplier;
 
-                // World position above NPC head with gentle sine wave bobbing
-                float topY = _npcSr != null ? _npcSr.bounds.max.y + 0.35f : transform.position.y + 1.4f;
+                // World position above NPC head (or cleanly above its nameplate) with gentle sine wave bobbing
+                if (_nameTag == null) _nameTag = GetComponent<SpecialCharacterNameTag>();
+                float topY = (_nameTag != null && _nameTag.IsVisible)
+                    ? _nameTag.TopWorldY + 0.40f
+                    : (_npcSr != null ? _npcSr.bounds.max.y + 0.35f : transform.position.y + 1.4f);
                 float bob = Mathf.Sin(Time.time * 4.5f) * 0.08f;
                 _promptObj.transform.position = new Vector3(transform.position.x, topY + bob, 0f);
 
