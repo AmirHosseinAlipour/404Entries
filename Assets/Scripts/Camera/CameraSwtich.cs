@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Cinemachine;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -11,7 +12,26 @@ public class CameraSwitch : MonoBehaviour
     private SpriteRenderer[] voidBackground;
     public float fadeDuration;
     public bool isEnteringRoom;
+    [SerializeField] private bool duckCrowdAmbience;
     private Coroutine currentFadeCoroutine;
+
+    private static readonly HashSet<CinemachineCamera> s_quietRoomCameras = new();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetQuietRoomCameras() => s_quietRoomCameras.Clear();
+
+    private void OnEnable()
+    {
+        if (duckCrowdAmbience && roomCamera != null) s_quietRoomCameras.Add(roomCamera);
+    }
+
+    private void OnDisable()
+    {
+        if (duckCrowdAmbience) s_quietRoomCameras.Remove(roomCamera);
+    }
+
+    public static bool DucksCrowd(ICinemachineCamera camera)
+        => camera is CinemachineCamera room && s_quietRoomCameras.Contains(room);
 
     private void Start()
     {

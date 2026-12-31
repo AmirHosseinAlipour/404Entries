@@ -22,6 +22,7 @@ public class LocalizationManager : MonoBehaviour
 
     // Older builds also wrote GameLanguage during scene startup, so it cannot identify an override.
     private const string LanguageOverrideKey = "LanguageOverride";
+    private const string MasoumiIntro = "سلام پسر خوب، اومدی اینجا مدرک بگیری؟ خیلیا اومدن ولی کمتر کسایی تونستن از این کلاس خارج بشن آیا مطمئنی می خوای که سر کلاس بشینی؟";
     private static GameLanguage _currentLanguage = GameLanguage.English;
 
 #if UNITY_IOS && !UNITY_EDITOR
@@ -107,11 +108,21 @@ public class LocalizationManager : MonoBehaviour
 
     /// <summary>
     /// Translates raw Persian dialogue or text key into collegiate English if English is selected.
-    /// Returns the original text if Persian is selected or if no translation is found.
+    /// Also adapts dialogue that addresses the selected character.
     /// </summary>
     public static string Translate(string rawText)
     {
         if (string.IsNullOrEmpty(rawText)) return "";
+        if (NormalizeKey(rawText) == MasoumiIntro)
+        {
+            bool isBoy = SelectionPlayer.instance != null && SelectionPlayer.instance.PlayerID == 1;
+            if (IsRTL)
+                return isBoy ? rawText : rawText.Replace("پسر خوب", "دختر خوب");
+
+            string greeting = isBoy ? "goodboy" : "good girl";
+            return $"Well, {greeting}, have you come for your certificate? Plenty of students have come in here, but very few have made it out of this class. Are you sure you want to sit in?";
+        }
+
         if (_currentLanguage == GameLanguage.Persian) return rawText;
 
         string normalized = NormalizeKey(rawText);
@@ -468,8 +479,8 @@ public class LocalizationManager : MonoBehaviour
             "Name: Mahnaz Moeinipour\nStudent ID: 40023058\nGrade: 9.75\n\n" +
             "Hello, Professor. I don't know any of the answers, but I have a good character and a dignified bearing. Please, for God's sake, pass me. If you'd like to talk about my grade, you can call me at 0990909076.");
         Add("اسم: خالی باشه شماره دانشجویی:403293082 نمره تصحیح: 2 سلام دخترم.",
-            "Name: Leave blank\nStudent ID: 403293082\nGrade: 2\n\n" +
-            "Hello, my daughter.");
+            "Name: blank\nStudent ID: 403293082\nGrade: 2\n\n" +
+            "hi im girl");
         Add("اسم: ماهان خزایی شماره دانشجویی: 403253099 نمره تصحیح: 9.5 سلام استاد خسته نباشید، هفته پیش عمم مرد، به خاطر همین مجبور شدیم برای مراسم ختم بریم خونه پدربزرگم در روستا. در راه با یه تریلی 18 چرخ تصادف کردیم و کل خاندانمون یه جا مردن. من که زنده مونده بودم مجبور شدم کل راه رو پیاده تا خونه برگردم و به خاطر همین نتونستم درس بخونم اگر امکانش هست من رو پاس کنین",
             "Name: Mahan Khazaei\nStudent ID: 403253099\nGrade: 9.5\n\n" +
             "Hello, Professor. My aunt died last week, so we had to go to my grandfather's house in the village for the funeral. On the way, we crashed into an eighteen-wheeler, and the whole family died. I survived and had to walk all the way home, so I couldn't study. Could you please pass me?");
@@ -477,15 +488,13 @@ public class LocalizationManager : MonoBehaviour
             "Letter from the administration\n\n" +
             "Dear Professor, we've recently received several student complaints about your grading. Please take greater care. Otherwise, we'll have to refer your case to the disciplinary committee and dismiss you.");
         Add("اسم: خالی باشه شماره دانشجویی:خالی باشه نمره تصحیح: 17.75 سلام، پسرم.",
-            "Name: Leave blank\nStudent ID: Leave blank\nGrade: 17.75\n\n" +
-            "Hello, my son.");
+            "Name: blank\nStudent ID: blank\nGrade: 17.75\n\n" +
+            "hi im boy");
         Add("اسم: حمید مهدوی شماره دانشجویی: 400213043 نمره تصحیح: 0.5 اوستاد سن بیل امواتین قویما من دوشوم بو 7 ایمجی دفعه دی بو درسی گوتورم اوزون بولورسن کی من نجه بو درسی سؤوؤرم و هر ترم سن‌نن گوتورم (دانشگاه دا آیری استاد یوخدی بو درسه) سن بیل 7 جدین پاس اله منی مایماخ گده",
             "Name: Hamid Mahdavi\nStudent ID: 400213043\nGrade: 0.5\n\n" +
             "Professor, for the sake of your departed loved ones, don't let me fail. This is my seventh time taking this course. You know how much I love it and that I take it with you every term. (Nobody else at the university teaches it.) For your seven ancestors' sake, pass me, you fool.");
         Add("از این تصمیم مطمعنی؟",
             "Are you sure about this decision?");
-        Add("سلام پسر خوب، اومدی اینجا مدرک بگیری؟ خیلیا اومدن ولی کمتر کسایی تونستن از این کلاس خارج بشن آیا مطمئنی می خوای که سر کلاس بشینی؟",
-            "Well, young man, have you come for your certificate? Plenty of students have come in here, but very few have made it out of this class. Are you sure you want to sit in?");
         Add("آیا ready هستی که کِلَس رو start کنیم؟",
             "Are you ready to get this class started?");
         Add("ببینید علم منطق علم ساده ای نیست، مثلا یه مثال برای شما بزنم: شما تا حالا به این جمله فکر کردید آدم حیوان است، دانشجو آدم است: پس دانشجو حیوان است؟ خب این جمله خیلی نکات پنهانی داخلش هست البته من خودم خیلی در این زمینه ادعایی ندارم، سر رشته واقعی در این زمینه رو دکتر مع صومی دارند ولی اگر خواستید بیاید با هم دیگه در این زمینه پیپر می دیم.",

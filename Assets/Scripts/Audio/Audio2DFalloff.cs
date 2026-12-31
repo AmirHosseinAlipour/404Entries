@@ -1,5 +1,7 @@
+using Unity.Cinemachine;
 using UnityEngine;
 
+[DefaultExecutionOrder(100)]
 [RequireComponent(typeof(AudioSource))]
 public class Audio2DFalloff : MonoBehaviour
 {
@@ -10,6 +12,10 @@ public class Audio2DFalloff : MonoBehaviour
     [Tooltip("The lowest volume the sound will falloff to (0 = silent, 1 = max).")]
     [Range(0.0f, 1.0f)]
     public float minVolume = 0.0f;
+    [SerializeField] private bool isCrowdAmbience;
+
+    private const float CrowdVolume = 0.8f;
+    private const float EducationRoomCrowdVolume = CrowdVolume * 0.08f;
 
     private static bool s_globalMuted = false;
 
@@ -18,6 +24,10 @@ public class Audio2DFalloff : MonoBehaviour
     private bool _hasCustomListener = false;
     private bool _wasPausedByMute = false;
     private float _nextListenerLookupTime = 0f;
+    private float _crowdVolume = CrowdVolume;
+    private float _crowdBlendStartVolume = CrowdVolume;
+    private bool _crowdDucked;
+    private CinemachineBrain _cameraBrain;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStaticState()
@@ -51,9 +61,29 @@ public class Audio2DFalloff : MonoBehaviour
         ApplyProximityAudio();
     }
 
-    void Update()
+    void LateUpdate()
     {
+        if (isCrowdAmbience) UpdateCrowdBlend();
         ApplyProximityAudio();
+    }
+
+    private void UpdateCrowdBlend()
+    {
+        if (_cameraBrain == null && Camera.main != null)
+            _cameraBrain = Camera.main.GetComponent<CinemachineBrain>();
+        if (_cameraBrain == null) return;
+
+        bool duck = CameraSwitch.DucksCrowd(_cameraBrain.ActiveVirtualCamera);
+        if (duck != _crowdDucked)
+        {
+            _crowdBlendStartVolume = _crowdVolume;
+            _crowdDucked = duck;
+        }
+
+        float target = duck ? EducationRoomCrowdVolume : CrowdVolume;
+        float weight = _cameraBrain.ActiveBlend?.BlendWeight ?? 1f;
+        _crowdVolume = Mathf.Lerp(_crowdBlendStartVolume, target, weight);
+        if (weight >= 1f) _crowdBlendStartVolume = target;
     }
 
     public void ApplyMuteStateImmediate(bool forceMuted)
@@ -165,6 +195,7 @@ public class Audio2DFalloff : MonoBehaviour
         float sfxScale = (AudioController.Instance != null)
             ? AudioController.Instance.GetEffectiveSFXVolume()
             : 1f;
+        if (isCrowdAmbience) sfxScale *= _crowdVolume;
 
         // Apply attenuated volume and stereo pan BEFORE unmuting/unpausing to prevent 1-frame audio spikes
         audioSource.volume = Mathf.Clamp01(targetVolume * sfxScale);

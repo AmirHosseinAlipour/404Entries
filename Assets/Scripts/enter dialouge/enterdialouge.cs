@@ -10,12 +10,14 @@ public class enterdialouge : MonoBehaviour
 {
     public RectTransform dialouge;
     public FarsiTypewriter dialougeFtw;
+    [SerializeField] private bool openOnFirstApproach;
 
     private SpriteRenderer _npcSr;
     private SpecialCharacterNameTag _nameTag;
     private GameObject _promptObj;
     private SpriteRenderer _promptSr;
     private bool _playerInRange = false;
+    private bool _hasOpenedDialogue;
 
     private float _promptScaleMultiplier = 1f;
     private Tween _scaleTween;
@@ -23,6 +25,8 @@ public class enterdialouge : MonoBehaviour
 
     public bool IsDialogueActive => dialouge != null && dialouge.gameObject.activeInHierarchy;
     public bool IsPlayerInRange => _playerInRange;
+    public bool CanOpenOnFirstApproach => openOnFirstApproach && IsPlayerInRange &&
+                                          !_hasOpenedDialogue && !IsDialogueActive;
 
     private void Start()
     {
@@ -338,10 +342,11 @@ public class enterdialouge : MonoBehaviour
 
     public void OpenDialogue()
     {
-        if (dialouge == null) return;
+        if (dialouge == null || UIAnimationManager.Instance == null) return;
 
         DialogueSequenceTrigger.EnsureDialogueSortingOrder(dialouge);
         UIAnimationManager.Instance.ShowDialogueWindow(dialouge, 0.5f, dialougeFtw);
+        _hasOpenedDialogue |= IsDialogueActive;
     }
 
     public void CloseDialogue()

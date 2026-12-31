@@ -121,7 +121,7 @@ public class NPCInteractUI : MonoBehaviour
         TriggerCurrentInteraction();
     }
 
-    private void TriggerCurrentInteraction()
+    private void TriggerCurrentInteraction(bool firstApproachOnly = false)
     {
         if (Time.timeScale <= 0f) return;
         if (Time.frameCount == _lastInteractFrame) return;
@@ -131,7 +131,7 @@ public class NPCInteractUI : MonoBehaviour
             return;
 
         UpdateCurrentNPC();
-        if (_currentNPC != null)
+        if (_currentNPC != null && (!firstApproachOnly || _currentNPC.CanOpenOnFirstApproach))
         {
             _lastInteractFrame = Time.frameCount;
             _currentNPC.TriggerInteraction();
@@ -223,6 +223,12 @@ public class NPCInteractUI : MonoBehaviour
         bool isMinigameActive = BaseProfessors.IsAnyMinigameActive ||
                                 (BaseProfessors.ActiveProfessor != null && BaseProfessors.ActiveProfessor.isMinigameActive) ||
                                 (_playerController != null && _playerController.isUIActive);
+
+        if (!isDialogueActive && !isMinigameActive && _currentNPC != null && _currentNPC.CanOpenOnFirstApproach)
+        {
+            TriggerCurrentInteraction(firstApproachOnly: true);
+            isDialogueActive = _currentNPC != null && _currentNPC.IsDialogueActive;
+        }
 
         bool shouldShowMobile = isMobile && _currentNPC != null && !isDialogueActive && !isMinigameActive;
 

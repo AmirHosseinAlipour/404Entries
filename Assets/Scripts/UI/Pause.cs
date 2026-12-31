@@ -5,6 +5,8 @@ using ArabicSupport;
 
 public class Pause : MonoBehaviour
 {
+    private static float volumeBeforeMute = 1f;
+
     public RectTransform pausePanel;
     [SerializeField] private Sprite languageButtonSprite;
     private RectTransform backdrop;
@@ -13,6 +15,9 @@ public class Pause : MonoBehaviour
     private Button loadButton;
     private Button mainMenuButton;
     private Button languageButton;
+    private Button soundButton;
+    private Sprite soundOnSprite;
+    private Sprite soundOffSprite;
     private Text languageLabel;
     private RectTransform resumeButton;
     private Vector2 resumePosition;
@@ -64,6 +69,7 @@ public class Pause : MonoBehaviour
                 loadButton = SaveFeedback.CloneMenuButton(resume, "Load", "بارگذاری", LoadGame);
                 mainMenuButton = SaveFeedback.CloneMenuButton(resume, "Main Menu", "منوی اصلی", LeaveGame);
                 CreateLanguageButton();
+                CreateSoundButton();
             }
 
             var img = pausePanel.GetComponent<Image>();
@@ -76,25 +82,16 @@ public class Pause : MonoBehaviour
 
     private void CreateLanguageButton()
     {
-        var control = new GameObject("Language", typeof(RectTransform), typeof(Image), typeof(Button));
-        control.layer = pausePanel.gameObject.layer;
-        var rect = (RectTransform)control.transform;
-        rect.SetParent(pausePanel, false);
-        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
-        rect.anchoredPosition = new Vector2(-56, -40);
-        rect.sizeDelta = new Vector2(112, 112);
-
-        var image = control.GetComponent<Image>();
+        languageButton = CreateCornerButton("Language", 1f);
+        var image = languageButton.image;
         image.sprite = languageButtonSprite != null ? languageButtonSprite : resume.image.sprite;
         image.preserveAspect = languageButtonSprite != null;
-        languageButton = control.GetComponent<Button>();
-        languageButton.targetGraphic = image;
         languageButton.onClick.AddListener(LocalizationManager.ToggleLanguage);
 
         var label = new GameObject("Label", typeof(RectTransform), typeof(Text));
-        label.layer = control.layer;
+        label.layer = languageButton.gameObject.layer;
         var labelRect = (RectTransform)label.transform;
-        labelRect.SetParent(rect, false);
+        labelRect.SetParent(languageButton.transform, false);
         labelRect.anchorMin = Vector2.zero;
         labelRect.anchorMax = new Vector2(1, languageButtonSprite != null ? 0.4f : 1f);
         labelRect.offsetMin = Vector2.zero;
@@ -105,6 +102,52 @@ public class Pause : MonoBehaviour
         languageLabel.alignment = TextAnchor.MiddleCenter;
         languageLabel.color = new Color32(68, 39, 38, 255);
         languageLabel.raycastTarget = false;
+    }
+
+    private Button CreateCornerButton(string buttonName, float anchorX)
+    {
+        var control = new GameObject(buttonName, typeof(RectTransform), typeof(Image), typeof(Button));
+        control.layer = pausePanel.gameObject.layer;
+        var rect = (RectTransform)control.transform;
+        rect.SetParent(pausePanel, false);
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(anchorX, 1f);
+        rect.anchoredPosition = new Vector2(Mathf.Lerp(56f, -56f, anchorX), -40f);
+        rect.sizeDelta = new Vector2(112f, 112f);
+
+        var button = control.GetComponent<Button>();
+        button.targetGraphic = control.GetComponent<Image>();
+        return button;
+    }
+
+    private void CreateSoundButton()
+    {
+        soundOnSprite = Resources.Load<Sprite>("UI/PauseSoundOn");
+        soundOffSprite = Resources.Load<Sprite>("UI/PauseSoundOff");
+        soundButton = CreateCornerButton("Sound", 0f);
+        soundButton.image.preserveAspect = true;
+        soundButton.onClick.AddListener(ToggleSound);
+        RefreshSoundIcon();
+    }
+
+    private void ToggleSound()
+    {
+        if (AudioListener.volume > 0f)
+        {
+            volumeBeforeMute = AudioListener.volume;
+            AudioListener.volume = 0f;
+        }
+        else
+        {
+            AudioListener.volume = volumeBeforeMute;
+        }
+
+        RefreshSoundIcon();
+    }
+
+    private void RefreshSoundIcon()
+    {
+        if (soundButton != null)
+            soundButton.image.sprite = AudioListener.volume > 0f ? soundOnSprite : soundOffSprite;
     }
 
     public void TogglePause()
@@ -140,6 +183,7 @@ public class Pause : MonoBehaviour
         }
         RefreshSaveOptions();
         RefreshLanguage(LocalizationManager.CurrentLanguage);
+        RefreshSoundIcon();
         if (EventSystem.current != null)
         {
             previousSelection = EventSystem.current.currentSelectedGameObject;
@@ -161,8 +205,9 @@ public class Pause : MonoBehaviour
             resumePosition - Vector2.up * spacing;
         SetNavigation(loadButton, resume, mainMenuButton);
         SetNavigation(mainMenuButton, valid ? loadButton : resume, null);
-        SetNavigation(resume, languageButton, valid ? loadButton : mainMenuButton);
-        SetNavigation(languageButton, null, resume);
+        SetNavigation(resume, languageButton, valid ? loadButton : mainMenuButton, left: soundButton);
+        SetNavigation(languageButton, null, resume, left: soundButton);
+        SetNavigation(soundButton, null, resume, right: languageButton);
     }
 
     private void RefreshLanguage(GameLanguage language)
@@ -174,13 +219,15 @@ public class Pause : MonoBehaviour
         languageLabel.text = language == GameLanguage.Persian ? "EN" : ArabicFixer.Fix("فارسی", true, true);
     }
 
-    private static void SetNavigation(Button button, Button up, Button down)
+    private static void SetNavigation(Button button, Button up, Button down, Button left = null, Button right = null)
     {
         button.navigation = new Navigation
         {
             mode = Navigation.Mode.Explicit,
             selectOnUp = up,
-            selectOnDown = down
+            selectOnDown = down,
+            selectOnLeft = left,
+            selectOnRight = right
         };
     }
 

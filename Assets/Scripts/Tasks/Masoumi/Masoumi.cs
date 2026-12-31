@@ -203,6 +203,14 @@ public class Masoumi : BaseProfessors
             missionPanel.gameObject.SetActive(true);
             UIUtils.SetAlpha(missionPanel.gameObject, 1f);
             UIAnimationManager.Instance.ShowWindow(missionPanel, 0.4f);
+
+            Canvas missionCanvas = missionPanel.GetComponent<Canvas>();
+            Canvas backdropCanvas = StartPanel != null ? StartPanel.GetComponent<Canvas>() : null;
+            if (missionCanvas != null && missionCanvas.overrideSorting &&
+                backdropCanvas != null && backdropCanvas != missionCanvas)
+            {
+                backdropCanvas.sortingOrder = missionCanvas.sortingOrder - 1;
+            }
         }
 
         if (speechPanel != null)
@@ -314,7 +322,7 @@ public class Masoumi : BaseProfessors
 
         if (textLevels != null && texts != null && _currentLevel < texts.Length)
         {
-            textLevels.color = Color.white;
+            textLevels.color = Color.black;
             textLevels.alignment = TextAnchor.MiddleCenter;
             textLevels.fontSize = 24;
             var ftw = textLevels.GetComponent<FarsiTypewriter>();
@@ -475,7 +483,7 @@ public class Masoumi : BaseProfessors
                 txtRt.sizeDelta = new Vector2(-60f, -30f);
             }
 
-            textLevels.color = Color.white;
+            textLevels.color = Color.black;
             textLevels.alignment = TextAnchor.MiddleCenter;
             textLevels.fontSize = 24;
 
