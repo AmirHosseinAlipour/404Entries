@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ArabicSupport;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -47,17 +48,27 @@ public class SpecialCharacterNameTag : MonoBehaviour
     [SerializeField] private string persianName;
     [SerializeField] private string englishName;
 
+    private const float ShowDuration = 0.28f;
+    private const float HideDuration = 0.16f;
+    private const float HiddenScale = 0.6f;
+    private const float HiddenOffsetY = -0.18f;
+
     private SpriteRenderer _npcSr;
     private enterdialouge _enterDialogue;
     private GameObject _canvasObj;
     private Canvas _canvas;
+    private CanvasGroup _canvasGroup;
     private RectTransform _canvasRect;
     private RectTransform _shadowRect;
     private RectTransform _pillRect;
     private Text _nameText;
+    private Sequence _visibilitySequence;
+    private float _animScale = HiddenScale;
+    private float _animOffsetY = HiddenOffsetY;
+    private bool _isShown;
     private bool _built;
 
-    public bool IsVisible => _built && _canvasObj != null && _canvasObj.activeInHierarchy;
+    public bool IsVisible => _built && (_isShown || (_canvasObj != null && _canvasObj.activeInHierarchy));
 
     public float TopWorldY
     {
@@ -127,6 +138,12 @@ public class SpecialCharacterNameTag : MonoBehaviour
         ResolveReferences();
         EnsureNameplateBuilt();
         RefreshDisplay(LocalizationManager.CurrentLanguage);
+
+        if (_enterDialogue != null && _enterDialogue.IsPlayerInRange)
+            Show();
+        else
+            HideImmediate();
+
         UpdateTransform();
     }
 
@@ -147,6 +164,12 @@ public class SpecialCharacterNameTag : MonoBehaviour
 
         EnsureNameplateBuilt();
         RefreshDisplay(LocalizationManager.CurrentLanguage);
+
+        if (_enterDialogue != null && _enterDialogue.IsPlayerInRange)
+            Show();
+        else if (!_isShown)
+            HideImmediate();
+
         UpdateTransform();
     }
 
@@ -163,6 +186,88 @@ public class SpecialCharacterNameTag : MonoBehaviour
     private void OnDisable()
     {
         LocalizationManager.OnLanguageChanged -= RefreshDisplay;
+        HideImmediate();
+    }
+
+    private void OnDestroy()
+    {
+        KillVisibilityTween();
+    }
+
+    public void Show()
+    {
+        if (string.IsNullOrEmpty(persianName) && string.IsNullOrEmpty(englishName))
+            return;
+
+        ResolveReferences();
+        EnsureNameplateBuilt();
+        if (!_built || _canvasObj == null || _canvasGroup == null) return;
+        if (_isShown) return;
+
+        bool wasInactive = !_canvasObj.activeSelf;
+        _isShown = true;
+        KillVisibilityTween();
+        RefreshDisplay(LocalizationManager.CurrentLanguage);
+
+        if (wasInactive)
+        {
+            _canvasGroup.alpha = 0f;
+            _animScale = HiddenScale;
+            _animOffsetY = HiddenOffsetY;
+            _canvasObj.SetActive(true);
+        }
+
+        UpdateTransform();
+
+        _visibilitySequence = DOTween.Sequence()
+            .SetLink(_canvasObj)
+            .Join(_canvasGroup.DOFade(1f, 0.18f).SetEase(Ease.OutQuad))
+            .Join(DOTween.To(() => _animScale, x => _animScale = x, 1f, ShowDuration).SetEase(Ease.OutBack))
+            .Join(DOTween.To(() => _animOffsetY, x => _animOffsetY = x, 0f, ShowDuration * 0.92f).SetEase(Ease.OutCubic));
+    }
+
+    public void Hide()
+    {
+        if (!_built || _canvasObj == null || _canvasGroup == null) return;
+        if (!_isShown && !_canvasObj.activeSelf) return;
+
+        _isShown = false;
+        KillVisibilityTween();
+
+        _visibilitySequence = DOTween.Sequence()
+            .SetLink(_canvasObj)
+            .Join(_canvasGroup.DOFade(0f, HideDuration).SetEase(Ease.InQuad))
+            .Join(DOTween.To(() => _animScale, x => _animScale = x, HiddenScale, HideDuration).SetEase(Ease.InQuad))
+            .Join(DOTween.To(() => _animOffsetY, x => _animOffsetY = x, HiddenOffsetY * 0.65f, HideDuration).SetEase(Ease.InQuad))
+            .OnComplete(() =>
+            {
+                if (!_isShown && _canvasObj != null)
+                {
+                    _canvasObj.SetActive(false);
+                }
+            });
+    }
+
+    public void HideImmediate()
+    {
+        _isShown = false;
+        KillVisibilityTween();
+        _animScale = HiddenScale;
+        _animOffsetY = HiddenOffsetY;
+
+        if (_canvasGroup != null)
+            _canvasGroup.alpha = 0f;
+        if (_canvasObj != null)
+            _canvasObj.SetActive(false);
+    }
+
+    private void KillVisibilityTween()
+    {
+        if (_visibilitySequence != null)
+        {
+            _visibilitySequence.Kill();
+            _visibilitySequence = null;
+        }
     }
 
     private void LateUpdate()
@@ -191,15 +296,24 @@ public class SpecialCharacterNameTag : MonoBehaviour
         {
             _canvasObj = existing.gameObject;
             _canvas = _canvasObj.GetComponent<Canvas>();
+            _canvasGroup = _canvasObj.GetComponent<CanvasGroup>();
+            if (_canvasGroup == null) _canvasGroup = _canvasObj.AddComponent<CanvasGroup>();
+            _canvasGroup.interactable = false;
+            _canvasGroup.blocksRaycasts = false;
             _canvasRect = _canvasObj.GetComponent<RectTransform>();
             _nameText = _canvasObj.GetComponentInChildren<Text>(true);
             _built = _canvas != null && _nameText != null;
             if (_built) return;
         }
 
-        _canvasObj = new GameObject("Overhead_NameTag", typeof(RectTransform), typeof(Canvas));
+        _canvasObj = new GameObject("Overhead_NameTag", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup));
         _canvasObj.layer = gameObject.layer;
         _canvasObj.transform.SetParent(transform, false);
+
+        _canvasGroup = _canvasObj.GetComponent<CanvasGroup>();
+        _canvasGroup.alpha = 0f;
+        _canvasGroup.interactable = false;
+        _canvasGroup.blocksRaycasts = false;
 
         _canvasRect = _canvasObj.GetComponent<RectTransform>();
         _canvasRect.pivot = new Vector2(0.5f, 0.5f);
@@ -319,14 +433,15 @@ public class SpecialCharacterNameTag : MonoBehaviour
 
         // Compensate for parent scale (and horizontal flips) so the nameplate stays upright and crisp.
         Vector3 parentLossy = transform.lossyScale;
-        float invX = Mathf.Abs(parentLossy.x) > 0.0001f ? WorldScale / parentLossy.x : WorldScale;
-        float invY = Mathf.Abs(parentLossy.y) > 0.0001f ? WorldScale / parentLossy.y : WorldScale;
+        float scaledWorld = WorldScale * _animScale;
+        float invX = Mathf.Abs(parentLossy.x) > 0.0001f ? scaledWorld / parentLossy.x : scaledWorld;
+        float invY = Mathf.Abs(parentLossy.y) > 0.0001f ? scaledWorld / parentLossy.y : scaledWorld;
         _canvasObj.transform.localScale = new Vector3(invX, invY, 1f);
         _canvasObj.transform.rotation = Quaternion.identity;
 
         float centerX = _npcSr != null ? _npcSr.bounds.center.x : transform.position.x;
         float baseTopY = _npcSr != null ? _npcSr.bounds.max.y : transform.position.y + 0.9f;
-        float centerY = baseTopY + HeadGap + (PillHeight * 0.5f * WorldScale);
+        float centerY = baseTopY + HeadGap + (PillHeight * 0.5f * WorldScale) + _animOffsetY;
         _canvasObj.transform.position = new Vector3(centerX, centerY, transform.position.z);
     }
 

@@ -22,6 +22,7 @@ public class enterdialouge : MonoBehaviour
     private int _lastTappedFrame = -1;
 
     public bool IsDialogueActive => dialouge != null && dialouge.gameObject.activeInHierarchy;
+    public bool IsPlayerInRange => _playerInRange;
 
     private void Start()
     {
@@ -301,6 +302,9 @@ public class enterdialouge : MonoBehaviour
 
         _playerInRange = true;
         NPCInteractUI.Register(this);
+
+        if (_nameTag == null) _nameTag = GetComponent<SpecialCharacterNameTag>();
+        _nameTag?.Show();
     }
 
     private void OnTriggerExit2D(Collider2D other)
@@ -310,6 +314,9 @@ public class enterdialouge : MonoBehaviour
 
         _playerInRange = false;
         NPCInteractUI.Unregister(this);
+
+        if (_nameTag == null) _nameTag = GetComponent<SpecialCharacterNameTag>();
+        _nameTag?.Hide();
 
         if (IsDialogueActive)
         {
@@ -354,6 +361,7 @@ public class enterdialouge : MonoBehaviour
         _promptScaleMultiplier = 1f;
         _playerInRange = false;
         NPCInteractUI.Unregister(this);
+        _nameTag?.HideImmediate();
         if (_promptObj != null)
         {
             _promptObj.SetActive(false);
