@@ -175,16 +175,15 @@ public class ResetScrollOnEnable : MonoBehaviour, IBeginDragHandler, IScrollHand
 
         // --- 3. AUTO SCROLL ---
         isAutoScrolling = true;
-        float currentPosition = scrollRect.verticalNormalizedPosition;
 
         // Scroll as long as we are "autoScrolling" and not at the bottom
-        while (isAutoScrolling && currentPosition > 0f)
+        while (isAutoScrolling && scrollRect.verticalNormalizedPosition > 0f)
         {
-            // Move the position down based on speed and time
-            currentPosition -= scrollSpeed * Time.unscaledDeltaTime;
+            // Move the position down based on speed and time, reading live position so layout resets restart cleanly
+            float nextPosition = scrollRect.verticalNormalizedPosition - scrollSpeed * Time.unscaledDeltaTime;
 
             // Apply the new position, clamping it at 0 (bottom)
-            scrollRect.verticalNormalizedPosition = Mathf.Max(currentPosition, 0f);
+            scrollRect.verticalNormalizedPosition = Mathf.Max(nextPosition, 0f);
 
             yield return null; // Wait for the next frame
         }

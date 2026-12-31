@@ -583,20 +583,36 @@ public class LocalizationManager : MonoBehaviour
         // ==========================================
         Add("حاجی عجب میمی زدن از بازیمون واقعا دمشون گرم کاش میدونستم کی این میمارو میزنه به بامداد مشکوکم واقعا فک کنم بچه رو برده پشت دانشکده یه هوایی بخوره",
             "Man, the meme they made about our game was hilarious—huge props to them! I wish I knew who runs those memes. Honestly, I suspect Bamdad; I think he took the baby behind the faculty for some fresh air.");
+        Add("حاجی عجب میمی زدن از بازیمون! واقعا دمشون گرم؛ کاش میدونستم کی این میمارو میزنه. (به بامداد مشکوکم واقعا. فک کنم بچه رو برده پشت دانشکده یه هوایی بخوره)",
+            "Man, the meme they made about our game was hilarious! Huge props to them; I wish I knew who runs those memes.\n(Honestly, I suspect Bamdad. I think he took the baby behind the faculty for some fresh air.)");
         Add("بخشید دستم بنده دارم شلم میزنم مخصوصا با این عادی نشستم بازی بلد نیست باید تمرکز کنم اگه سوالی دارین به این آیدی @M84N_9248 پیام بدین",
             "Sorry, my hands are full playing Shelem—especially sitting with this guy who doesn't know how to play, I really need to focus! If you have any questions, message @M84N_9248.");
+        Add("بخشید دستم بنده دارم شلم میزنم مخصوصا با این هادی نشستم بازی بلد نیست باید تمرکز کنم اگه سوالی دارین به این آیدی @M84N_9248 پیام بدین",
+            "Sorry, my hands are full playing Shelem—especially sitting with Hadi here, who doesn't know how to play, so I really need to focus! If you have any questions, message @M84N_9248.");
+        Add("بخشید دستم بنده دارم شلم میزنم؛ مخصوصا با این هادی نشستم بازی بلد نیست باید تمرکز کنم. (اگه سوالی دارین به این آیدی @M84N_9248 پیام بدین)",
+            "Sorry, my hands are full playing Shelem—especially sitting with Hadi here, who doesn't know how to play, so I really need to focus.\n(If you have any questions, message @M84N_9248.)");
         Add("خیلی دوست دارم بدونم تو طبقه مخفی آسانسور چیه تو چطور ؟ برو طبقه پایین امیرحسین جلو گیم لب یه چیزایی میدونه",
             "I'm dying to know what's on the elevator's secret floor—aren't you? Go downstairs; Amirhossein in front of the Game Lab knows something about it.");
+        Add("خیلی دوست دارم بدونم تو طبقه مخفی آسانسور چیه! تو چطور ؟ (برو طبقه پایین امیرحسین جلو گیم لب یه چیزایی میدونه)",
+            "I'm dying to know what's on the elevator's secret floor! Aren't you?\n(Go downstairs—Amirhossein in front of the Game Lab knows something about it.)");
         Add("برای ذخیره کردن بازی باید بری دستشویی (یادت نره سیفون بکشی)",
             "To save the game, you have to go to the restroom (don't forget to flush!).");
         Add("هر زمان میخواستی بازی رو سیو کنی برو دستشویی فقط یادت نره حتما سیفون بکشی!",
             "Whenever you want to save the game, head to the restroom—just don't forget to flush!");
+        Add("هر زمان میخواستی بازی رو سیو کنی برو دستشویی. (فقط یادت نره حتما سیفون بکشی)!",
+            "Whenever you want to save the game, head to the restroom.\n(Just don't forget to flush)!");
         Add("دیگه مثل بچه های کامپیوتر 403 بهشتی نمیاد میتونی بری از مهدی هم بپرسی البته معمولا دانشگاه نمیاد فک کنم بیرونه",
             "They don't make them like the 403 Beheshti CS cohort anymore. You can go ask Mehdi too—though he usually skips campus, I think he's outside.");
+        Add("واقعا دیگه مثل بچه های کامپیوتر 403 بهشتی نمیاد. قبول نداری ؟ (میتونی بری از مهدی هم بپرسی. البته معمولا دانشکده نمیاد فک کنم بیرونه)",
+            "Seriously, they don't make them like the 403 Beheshti CS cohort anymore. Don't you agree?\n(You can go ask Mehdi too. Though he usually skips the faculty—I think he's outside.)");
         Add("یادش بخیر زمانی که این میمارو میزدن این بچه مچه ها نبودن که دهن مارو سرویس کنن یادش بخیر دم ادمیناش گرم واقعا مطمئنم ماهان می‌دونه کین ولی نمیگه میتونی کنار انجمن طبقه پایین پیداش کنی",
             "Good old days—back when they made those memes, these rookies weren't around driving us crazy. Huge props to the admins! I'm sure Mahan knows who they are but won't tell. You can find him next to the Student Association downstairs.");
+        Add("یادش بخیر زمانی که این میمارو میفرستادن این بچه مچه ها نبودن که دهن مارو سرویس کنن. دم ادمیناش گرم واقعا! (مطمئنم ماهان می‌دونه کین ولی نمیگه میتونی کنار انجمن طبقه پایین پیداش کنی)",
+            "Good old days—back when they used to post these memes, these rookies weren't around driving us crazy. Huge props to the admins, seriously!\n(I'm sure Mahan knows who they are but won't tell; you can find him next to the Student Association downstairs.)");
         Add("چنل میم 403 رو دیدی همیشه دلم میخواست بدونم ادمیناش کین کاش منم بودم میخوای برو یه چک بکن @CE_1403_meme فک کنم یکی از ادمیناش سینا باشه احتمالا تو کتابخونه طبقه سه باشه",
             "Have you seen the 403 meme channel? I've always wanted to know who the admins are—wish I were one! Go check it out: @CE_1403_meme. I think one of the admins is Sina; he's probably in the 3rd-floor library.");
+        Add("چنل میم 403 رو دیدی!! همیشه دلم میخواست بدونم ادمیناش کین، کاش منم بودم؛ میخوای برو یه چک بکن @CE_1403_meme (فک کنم یکی از ادمیناش سینا باشه احتمالا تو کتابخونه طبقه سه داره درس میخونه)",
+            "Have you seen the 403 meme channel?!! I've always wanted to know who the admins are—wish I were one; go check it out:\n@CE_1403_meme\n(I think one of the admins is Sina; he's probably studying in the 3rd-floor library.)");
         Add("اگه حوصله ت سررفته میتونی بری تو CE meme 1403 بگردی میماشون شاهکاره @CE_1403_meme",
             "If you're bored, you can scroll through CE meme 1403—their memes are masterpieces! @CE_1403_meme");
         Add("اگه حوصله ت سررفته میتونی بری تو CE meme 1403 بگردی میماشون شاهکاره",
@@ -611,6 +627,8 @@ public class LocalizationManager : MonoBehaviour
             "Come on, even we don't go to this floor—seriously, let it go!");
         Add("آفرین، باهوشیاا حالا عکس اینجا رو بفرست برای ایدی @M84N_9248",
             "Well done, smartypants! Now send a screenshot of this spot to @M84N_9248.");
+        Add("آفرین، باهوشیا! حالا عکس اینجا و بفرست برای ماهان (اونقدر باهوش نبودی که آیدی شو سیو کنی نه؟ :)",
+            "Well done, smartypants! Now send a screenshot of this spot to Mahan.\n(You weren't smart enough to save his ID, huh? :)");
         Add("ممد فرهادی دم در دانشکده است میتونی ازش کمک بگیری",
             "Mamad Farhadi is at the faculty entrance—you can ask him for help.");
         Add("اشتباه زدی", "Wrong code!");

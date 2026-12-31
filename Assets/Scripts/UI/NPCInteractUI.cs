@@ -19,6 +19,7 @@ public class NPCInteractUI : MonoBehaviour
     private RectTransform _buttonRect;
     private Text _talkLabel;
     private PlayerController _playerController;
+    private int _lastInteractFrame = -1;
 
     public static enterdialouge CurrentNPC => _currentNPC;
 
@@ -122,9 +123,17 @@ public class NPCInteractUI : MonoBehaviour
 
     private void TriggerCurrentInteraction()
     {
+        if (Time.timeScale <= 0f) return;
+        if (Time.frameCount == _lastInteractFrame) return;
+        if (DialogueSequenceTrigger.IsAnyConversationActive ||
+            Amozesh.IsAnyDialogueActive ||
+            BaseProfessors.IsAnyMinigameActive)
+            return;
+
         UpdateCurrentNPC();
         if (_currentNPC != null)
         {
+            _lastInteractFrame = Time.frameCount;
             _currentNPC.TriggerInteraction();
         }
     }

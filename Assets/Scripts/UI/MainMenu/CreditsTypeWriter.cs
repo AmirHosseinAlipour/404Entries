@@ -99,6 +99,7 @@ public class CreditsTypeWriter : MonoBehaviour
             if (height <= 0f) return;
             scroll.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
                 height - _textUI.rectTransform.sizeDelta.y);
+            Canvas.ForceUpdateCanvases();
             scroll.StopMovement();
             scroll.verticalNormalizedPosition = 1f;
         }
