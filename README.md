@@ -2,7 +2,7 @@ Welcome to SBU
 
 Welcome to SBU is a 2D top-down pixel art game developed in just three weeks for the new students’ welcome ceremony at Shahid Beheshti University.
 
-The game was created by a small team — Mohammad, Mehdi, Amirhossein, Mahan, and Sina — driven by passion, care, and many late-night work sessions ❤️
+The game was created by a small team — Mohammad, Mehdi, Amirhossein, Mahan, Sina, Bamdad, and Erfan — driven by passion, care, and many late-night work sessions ❤️
 The initial idea was born on a cold night during a casual conversation between Mohammad, Amirhossein, and Mehdi, and it quickly evolved into a full team project as others joined in the following weeks.
 
 Story
